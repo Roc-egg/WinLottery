@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-256 -256 1536 1536">
+<defs>
+ <linearGradient id="aurora" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1024" y2="1024"><stop offset="0.0" stop-color="#14CFE8"/><stop offset="0.5" stop-color="#2F6BF0"/><stop offset="1.0" stop-color="#6A2BDB"/></linearGradient>
+ <radialGradient id="lift" gradientUnits="userSpaceOnUse" cx="543" cy="512" r="768"><stop offset="0" stop-color="#9AF6FF" stop-opacity=".45"/><stop offset=".55" stop-color="#9AF6FF" stop-opacity="0"/></radialGradient>
+ <filter id="caustic" filterUnits="userSpaceOnUse" x="-256" y="-256" width="1536" height="1536"><feTurbulence type="fractalNoise" baseFrequency=".0078" numOctaves="2" seed="7"/><feComponentTransfer><feFuncR type="table" tableValues="0 0 0 0 0 0 0 0 0 .08 1 .08 0 0 0 0 0 0 0 0 0"/></feComponentTransfer><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0"/><feGaussianBlur stdDeviation="1.2"/></filter>
+ <radialGradient id="causticFade" gradientUnits="userSpaceOnUse" cx="512" cy="461" r="717"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></radialGradient>
+ <mask id="causticMask" maskUnits="userSpaceOnUse" x="-256" y="-256" width="1536" height="1536"><rect x="-256" y="-256" width="1536" height="1536" fill="url(#causticFade)"/></mask>
+ <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="768" y2="768"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="grain" filterUnits="userSpaceOnUse" x="-256" y="-256" width="1536" height="1536"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .04 0"/></filter>
+</defs>
+<rect x="-256" y="-256" width="1536" height="1536" fill="url(#aurora)"/><rect x="-256" y="-256" width="1536" height="1536" fill="url(#lift)"/><g mask="url(#causticMask)" opacity=".2"><rect x="-256" y="-256" width="1536" height="1536" filter="url(#caustic)"/></g><rect x="-256" y="-256" width="1536" height="1536" fill="url(#sheen)"/>
+
+<rect x="-256" y="-256" width="1536" height="1536" filter="url(#grain)"/>
+</svg>

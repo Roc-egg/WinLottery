@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """给我中「锦鲤戏珠」品牌图标：生成 SVG 母版并导出四个平台的图标资源。
 
-一尾红白锦鲤绕着金色彩球游成一个圆环，鱼头与尾尖之间留一道缺口。
+一尾红白锦鲤绕着金色彩球游成一个圆环，鱼头与尾尖之间留一道缺口，池水是从青到紫的极光渐变。
 鱼身沿一条按弧长积分曲率得到的脊线生成：头部几乎是直的，身体逐渐弯过去，
 尾鳍沿脊线的延长段继续甩动，因此整条鱼的剪影是一个环抱彩球的圆。
+立体感来自三处：鱼身按圆柱体表面法线计算暗部与高光，彩球按球体着色，投影分远近两层。
 
 依赖：Python 3 + Pillow、Google Chrome（无头模式渲染 SVG）、macOS 的 iconutil（生成 .icns）。
 用法：在仓库根目录执行 `python3 design/branding/generate_icons.py`。
@@ -27,15 +28,25 @@ IOS_ICON = ROOT / "iosApp" / "iosApp" / "Assets.xcassets" / "AppIcon.appiconset"
 DESKTOP_PACKAGING = ROOT / "desktopApp" / "src" / "main" / "packaging"
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
-# 水面径向渐变（SVG 与 Android 矢量背景共用，保证两边一致）
-WATER_CENTER = (0.53, 0.5)
-WATER_RADIUS = 0.75
-WATER_STOPS = [(0.0, "#16627A"), (0.5, "#0B3651"), (1.0, "#05162A")]
+# 极光池水：左上青、中间蓝、右下紫的线性渐变，叠一层中心提亮、水面焦散光纹和左上天光。
+# 全部使用 1024 画布的用户坐标，Android 背景向外扩展到 108dp 图层时渐变会自然延续。
+AURORA_STOPS = [(0.0, "#14CFE8"), (0.5, "#2F6BF0"), (1.0, "#6A2BDB")]
+LIFT_CENTER, LIFT_RADIUS, LIFT_COLOR = (543, 512), 768, "#9AF6FF"
+SHADOW_INK = "#170B45"  # 投影与鱼身暗部偏紫，和池水同一色系
+
+# 光源在左上方并略朝向观者；高光方向取光线与视线的半角向量
+_light = (-0.45, -0.55, 0.70)
+LIGHT = tuple(c / math.sqrt(sum(v * v for v in _light)) for c in _light)
+_half = (LIGHT[0], LIGHT[1], LIGHT[2] + 1)
+HALF = tuple(c / math.sqrt(sum(v * v for v in _half)) for c in _half)
 
 # 主体在 1024 画布中的缩放与竖直中心；Android 前景按 108dp 图层与 72dp 可见区换算
 FULL_SCALE, FULL_CENTER_Y = 1.12, 500.0
 ANDROID_FG_SCALE = FULL_SCALE * 72 / 108
 ANDROID_FG_CENTER_Y = 512 - (512 - FULL_CENTER_Y) * 72 / 108
+# Android 背景图层：108dp 对应 1024 画布的 1536 个单位，中间可见的 72dp 正好是整张图标的底色
+ANDROID_BG_VIEW = (-256, -256, 1536, 1536)
+FULL_VIEW = (0, 0, 1024, 1024)
 
 
 # ---------- 锦鲤几何 ----------
@@ -251,7 +262,79 @@ class Koi:
 EMBLEM_CENTER = (541.0, 468.0)
 
 
-def icon_svg(scale=FULL_SCALE, center_y=FULL_CENTER_Y, background=True):
+
+# ---------- 池水与光影 ----------
+
+def water_svg(view):
+    """极光池水的 defs 与图层，铺满给定视口（Android 背景会超出 1024 画布）。"""
+    x, y, w, h = view
+    stops = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in AURORA_STOPS)
+    ridge = " ".join(["0"] * 9 + [".08", "1", ".08"] + ["0"] * 9)  # 噪声取中值附近的细线，形成焦散网纹
+    region = f'filterUnits="userSpaceOnUse" x="{x}" y="{y}" width="{w}" height="{h}"'
+    defs = f'''
+ <linearGradient id="aurora" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1024" y2="1024">{stops}</linearGradient>
+ <radialGradient id="lift" gradientUnits="userSpaceOnUse" cx="{LIFT_CENTER[0]}" cy="{LIFT_CENTER[1]}" r="{LIFT_RADIUS}"><stop offset="0" stop-color="{LIFT_COLOR}" stop-opacity=".45"/><stop offset=".55" stop-color="{LIFT_COLOR}" stop-opacity="0"/></radialGradient>
+ <filter id="caustic" {region}><feTurbulence type="fractalNoise" baseFrequency=".0078" numOctaves="2" seed="7"/><feComponentTransfer><feFuncR type="table" tableValues="{ridge}"/></feComponentTransfer><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0"/><feGaussianBlur stdDeviation="1.2"/></filter>
+ <radialGradient id="causticFade" gradientUnits="userSpaceOnUse" cx="512" cy="461" r="717"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></radialGradient>
+ <mask id="causticMask" maskUnits="userSpaceOnUse" x="{x}" y="{y}" width="{w}" height="{h}"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#causticFade)"/></mask>
+ <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="768" y2="768"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="grain" {region}><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .04 0"/></filter>'''
+    rect = f'<rect x="{x}" y="{y}" width="{w}" height="{h}"'
+    layers = (f'{rect} fill="url(#aurora)"/>{rect} fill="url(#lift)"/>'
+              f'<g mask="url(#causticMask)" opacity=".2">{rect} filter="url(#caustic)"/></g>'
+              f'{rect} fill="url(#sheen)"/>')
+    grain = f'{rect} filter="url(#grain)"/>'
+    return defs, layers, grain
+
+
+def body_shading(koi, bands=28, steps=120, dark_strength=0.42, spec_strength=0.8, spec_power=22):
+    """鱼身看作沿脊线的圆柱体：按表面法线算漫反射暗部和高光，同一条带里透明度相同的相邻小段合并成一块。"""
+    def at(t, s):
+        p, _, nor = koi.spine.frame(t)
+        w = koi.w(t)
+        return p[0] + nor[0] * w * s, p[1] + nor[1] * w * s
+
+    def strip(i0, i1, s0, s1):
+        ts = [i / steps for i in range(i0, i1 + 1)]
+        pts = [at(t, s0) for t in ts] + [at(t, s1) for t in reversed(ts)]
+        return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + "Z"
+
+    eps = 1e-3
+    dark, light = {}, {}
+    for j in range(bands):
+        s0, s1 = -1 + 2 * j / bands, -1 + 2 * (j + 1) / bands
+        sm = (s0 + s1) / 2
+        dark_alphas, light_alphas = [], []
+        for i in range(steps):
+            t = (i + 0.5) / steps
+            _, tan, nor = koi.spine.frame(t)
+            # 头部和尾柄的粗细变化让表面沿身体方向倾斜
+            tilt = math.atan((koi.w(min(1, t + eps)) - koi.w(max(0, t - eps))) / (2 * eps * koi.length))
+            nz = math.sqrt(max(0.0, 1 - sm * sm))
+            nx = math.cos(tilt) * nor[0] * sm - math.sin(tilt) * tan[0]
+            ny = math.cos(tilt) * nor[1] * sm - math.sin(tilt) * tan[1]
+            nz *= math.cos(tilt)
+            diffuse = max(0.0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2])
+            spec = max(0.0, nx * HALF[0] + ny * HALF[1] + nz * HALF[2]) ** spec_power
+            dark_alphas.append(round(dark_strength * (1 - diffuse) ** 2, 2))
+            light_alphas.append(round(spec_strength * spec, 2))
+        for alphas, bucket in ((dark_alphas, dark), (light_alphas, light)):
+            start = 0
+            for i in range(1, steps + 1):
+                if i == steps or alphas[i] != alphas[start]:
+                    if alphas[start] >= 0.01:
+                        bucket.setdefault(alphas[start], []).append(strip(start, i, s0, s1))
+                    start = i
+
+    def paths(bucket, color):
+        # crispEdges 避免相邻小块的抗锯齿接缝，之后整体模糊抹平分段
+        return "".join(f'<path fill="{color}" fill-opacity="{a}" shape-rendering="crispEdges" d="{"".join(ds)}"/>'
+                       for a, ds in sorted(bucket.items()))
+
+    return paths(dark, "#3A2A7A"), paths(light, "#FFFFFF")
+
+
+def icon_svg(scale=FULL_SCALE, center_y=FULL_CENTER_Y, background=True, foreground=True, view=FULL_VIEW):
     koi = Koi()
     head, tail_base = koi.spine.point(0), koi.spine.point(1)
     px, py = koi.pearl
@@ -264,45 +347,59 @@ def icon_svg(scale=FULL_SCALE, center_y=FULL_CENTER_Y, background=True):
     fin_rays = "".join(line(a, b) for a, b in koi.pectoral_rays(1) + koi.pectoral_rays(-1))
     patches = "".join(f'<path d="{koi.red_patch(*a)}"/>' for a in
                       [(0.03, 0.21, 0.05, 0.8), (0.31, 0.53, 0.12, 0.88), (0.61, 0.81, -0.18, 0.72)])
-    eyes = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7.5" fill="#2B1015"/>' for x, y in koi.eyes())
-    water_stops = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in WATER_STOPS)
-    water = (f'<rect width="1024" height="1024" fill="url(#water)"/>' if background else "")
-    grain = ('<rect width="1024" height="1024" filter="url(#grain)"/>' if background else "")
+    shade_dark, shade_light = body_shading(koi)
+    eyes = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="#1E0B12"/>'
+                   f'<circle cx="{x - 2.6:.1f}" cy="{y - 2.8:.1f}" r="2.6" fill="#fff" opacity=".9"/>' for x, y in koi.eyes())
+    water_defs, water, grain = water_svg(view) if background else ("", "", "")
     ex, ey = EMBLEM_CENTER
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<defs>
- <radialGradient id="water" cx="{WATER_CENTER[0]}" cy="{WATER_CENTER[1]}" r="{WATER_RADIUS}">{water_stops}</radialGradient>
- <linearGradient id="cream" gradientUnits="userSpaceOnUse" x1="{head[0]:.0f}" y1="{head[1]:.0f}" x2="{tail_base[0]:.0f}" y2="{tail_base[1]:.0f}"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1E6DA"/></linearGradient>
- <linearGradient id="red" gradientUnits="userSpaceOnUse" x1="{head[0]:.0f}" y1="{head[1]:.0f}" x2="{tail_base[0]:.0f}" y2="{tail_base[1]:.0f}"><stop offset="0" stop-color="#FF5B3A"/><stop offset=".6" stop-color="#EE2438"/><stop offset="1" stop-color="#C8102E"/></linearGradient>
- <radialGradient id="tailFin" gradientUnits="userSpaceOnUse" cx="{tail_base[0]:.0f}" cy="{tail_base[1]:.0f}" r="340"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".4" stop-color="#FFF0EA"/><stop offset=".8" stop-color="#FFC8B6" stop-opacity=".92"/><stop offset="1" stop-color="#FFAE98" stop-opacity=".85"/></radialGradient>
- <radialGradient id="sideFin" cx=".1" cy=".3" r="1.1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#FFEDE6"/><stop offset="1" stop-color="#FFC2AE" stop-opacity=".9"/></radialGradient>
- <radialGradient id="pearl" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#FFFBE6"/><stop offset=".28" stop-color="#FFD860"/><stop offset=".78" stop-color="#EC9E0E"/><stop offset="1" stop-color="#C87800"/></radialGradient>
- <radialGradient id="glow"><stop offset="0" stop-color="#FFD866" stop-opacity=".55"/><stop offset=".45" stop-color="#FFC24A" stop-opacity=".16"/><stop offset="1" stop-color="#FFC24A" stop-opacity="0"/></radialGradient>
- <filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="18"/></filter>
- <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
- <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .04 0"/></filter>
- <clipPath id="tailClip"><path d="{lobes[0]}"/><path d="{lobes[1]}"/></clipPath>
- <clipPath id="finClip"><path d="{pectorals[0]}"/><path d="{pectorals[1]}"/></clipPath>
- <clipPath id="bodyClip"><path d="{body}"/></clipPath>
- <g id="silhouette"><path d="{lobes[0]}"/><path d="{lobes[1]}"/><path d="{pectorals[0]}"/><path d="{pectorals[1]}"/><path d="{body}"/></g>
-</defs>
-{water}
-<g transform="translate(512 {center_y:.1f}) scale({scale:.4f}) translate({-ex} {-ey})">
+    ink = SHADOW_INK
+    emblem = f'''<g transform="translate(512 {center_y:.1f}) scale({scale:.4f}) translate({-ex} {-ey})">
 <circle cx="{px}" cy="{py}" r="270" fill="url(#glow)"/>
-<g fill="none" stroke="#BDEBFF" stroke-width="2.5"><circle cx="{px}" cy="{py}" r="114" stroke-opacity=".14"/><circle cx="{px}" cy="{py}" r="152" stroke-opacity=".07"/></g>
-<use href="#silhouette" transform="translate(24 36)" fill="#020A16" opacity=".5" filter="url(#shadow)"/>
+<g fill="none" stroke="#F0FBFF" stroke-width="2.5"><circle cx="{px}" cy="{py}" r="114" stroke-opacity=".16"/><circle cx="{px}" cy="{py}" r="152" stroke-opacity=".08"/></g>
+<use href="#silhouette" transform="translate(46 66)" fill="{ink}" opacity=".38" filter="url(#shadowFar)"/>
+<use href="#silhouette" transform="translate(14 20)" fill="{ink}" opacity=".32" filter="url(#shadowNear)"/>
+<ellipse cx="{px + 26}" cy="{py + 34}" rx="78" ry="70" fill="{ink}" opacity=".42" filter="url(#shadowNear)"/>
 <path d="{lobes[0]}" fill="url(#tailFin)"/><path d="{lobes[1]}" fill="url(#tailFin)"/>
 <g clip-path="url(#tailClip)" stroke="#E9A08A" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round">{tail_rays}</g>
+<g clip-path="url(#tailClip)"><path d="{body}" transform="translate(12 18)" fill="{ink}" opacity=".35" filter="url(#shadowNear)"/></g>
 <path d="{pectorals[0]}" fill="url(#sideFin)"/><path d="{pectorals[1]}" fill="url(#sideFin)"/>
 <path d="{pelvics[0]}" fill="url(#sideFin)"/><path d="{pelvics[1]}" fill="url(#sideFin)"/>
-<g clip-path="url(#finClip)" stroke="#E9A08A" stroke-opacity=".55" stroke-width="1.8" stroke-linecap="round">{fin_rays}</g>
+<g clip-path="url(#pecClip)" stroke="#E9A08A" stroke-opacity=".55" stroke-width="1.8" stroke-linecap="round">{fin_rays}</g>
+<g clip-path="url(#finClip)"><path d="{body}" transform="translate(10 15)" fill="{ink}" opacity=".4" filter="url(#shadowNear)"/></g>
 <path d="{body}" fill="url(#cream)"/>
 <g clip-path="url(#bodyClip)" fill="url(#red)">{patches}</g>
-<g clip-path="url(#bodyClip)"><path d="{open_path(koi.back_highlight())}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="14" stroke-linecap="round" filter="url(#soft)"/></g>
+<g clip-path="url(#bodyClip)"><g filter="url(#shade)">{shade_dark}{shade_light}</g></g>
+<g clip-path="url(#bodyClip)"><path d="{open_path(koi.back_highlight())}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="12" stroke-linecap="round" filter="url(#soft)"/></g>
 {eyes}
 <circle cx="{px}" cy="{py}" r="80" fill="url(#pearl)"/>
-<ellipse cx="{px - 25}" cy="{py - 29}" rx="25" ry="14" fill="#fff" opacity=".75" transform="rotate(-35 {px - 25} {py - 29})"/>
-</g>
+<circle cx="{px}" cy="{py}" r="80" fill="url(#pearlRim)" opacity=".9"/>
+<ellipse cx="{px - 27}" cy="{py - 31}" rx="30" ry="17" fill="url(#pearlSpec)" transform="rotate(-35 {px - 27} {py - 31})"/>
+<circle cx="{px - 30}" cy="{py - 33}" r="6" fill="#fff"/>
+</g>''' if foreground else ""
+    koi_defs = f''' <linearGradient id="cream" gradientUnits="userSpaceOnUse" x1="{head[0]:.0f}" y1="{head[1]:.0f}" x2="{tail_base[0]:.0f}" y2="{tail_base[1]:.0f}"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F6EEE6"/></linearGradient>
+ <linearGradient id="red" gradientUnits="userSpaceOnUse" x1="{head[0]:.0f}" y1="{head[1]:.0f}" x2="{tail_base[0]:.0f}" y2="{tail_base[1]:.0f}"><stop offset="0" stop-color="#FF5B3A"/><stop offset=".6" stop-color="#F02A3A"/><stop offset="1" stop-color="#D0122F"/></linearGradient>
+ <radialGradient id="tailFin" gradientUnits="userSpaceOnUse" cx="{tail_base[0]:.0f}" cy="{tail_base[1]:.0f}" r="340"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".4" stop-color="#FFF0EA"/><stop offset=".8" stop-color="#FFC8B6" stop-opacity=".92"/><stop offset="1" stop-color="#FFAE98" stop-opacity=".85"/></radialGradient>
+ <radialGradient id="sideFin" cx=".1" cy=".3" r="1.1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#FFEDE6"/><stop offset="1" stop-color="#FFC2AE" stop-opacity=".9"/></radialGradient>
+ <radialGradient id="pearl" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#FFF8DA"/><stop offset=".22" stop-color="#FFDF6E"/><stop offset=".6" stop-color="#F0A514"/><stop offset=".84" stop-color="#B06200"/><stop offset="1" stop-color="#7E4300"/></radialGradient>
+ <radialGradient id="pearlRim" cx=".3" cy=".26" r=".92"><stop offset=".78" stop-color="#FFE9A8" stop-opacity="0"/><stop offset=".95" stop-color="#FFF1C4" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"/></radialGradient>
+ <radialGradient id="pearlSpec" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#FFD866" stop-opacity=".6"/><stop offset=".45" stop-color="#FFC24A" stop-opacity=".18"/><stop offset="1" stop-color="#FFC24A" stop-opacity="0"/></radialGradient>
+ <filter id="shadowFar" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="26"/></filter>
+ <filter id="shadowNear" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="shade" x="-.05" y="-.05" width="1.1" height="1.1"><feGaussianBlur stdDeviation="3.2"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+ <clipPath id="tailClip"><path d="{lobes[0]}"/><path d="{lobes[1]}"/></clipPath>
+ <clipPath id="finClip"><path d="{pectorals[0]}"/><path d="{pectorals[1]}"/><path d="{pelvics[0]}"/><path d="{pelvics[1]}"/></clipPath>
+ <clipPath id="pecClip"><path d="{pectorals[0]}"/><path d="{pectorals[1]}"/></clipPath>
+ <clipPath id="bodyClip"><path d="{body}"/></clipPath>
+ <g id="silhouette"><path d="{lobes[0]}"/><path d="{lobes[1]}"/><path d="{pectorals[0]}"/><path d="{pectorals[1]}"/><path d="{pelvics[0]}"/><path d="{pelvics[1]}"/><path d="{body}"/></g>
+''' if foreground else ""
+    vx, vy, vw, vh = view
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vx} {vy} {vw} {vh}">
+<defs>{water_defs}
+{koi_defs}</defs>
+{water}
+{emblem}
 {grain}
 </svg>
 '''
@@ -380,47 +477,21 @@ def mac_icon(full: Image.Image, size: int) -> Image.Image:
     return canvas
 
 
-def android_background_xml() -> str:
-    """Android 自适应图标背景：与 SVG 母版相同的水面径向渐变，换算到 108dp 图层。"""
-    cx = 54 + (WATER_CENTER[0] - 0.5) * 72
-    cy = 54 + (WATER_CENTER[1] - 0.5) * 72
-    radius = WATER_RADIUS * 72
-    items = "\n".join(f'                    <item android:offset="{o}" android:color="#FF{c[1:]}" />' for o, c in WATER_STOPS)
-    return f'''<?xml version="1.0" encoding="utf-8"?>
-<!-- 由 design/branding/generate_icons.py 生成：锦鲤图标的水面背景 -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="{cx:.2f}"
-                android:centerY="{cy:.2f}"
-                android:gradientRadius="{radius:.2f}">
-{items}
-            </gradient>
-        </aapt:attr>
-    </path>
-</vector>
-'''
-
-
 def main():
     if not pathlib.Path(CHROME).exists():
         raise SystemExit(f"找不到 Chrome：{CHROME}，可用环境变量 CHROME 指定")
     full_svg = BRANDING / "gei-wo-zhong-icon.svg"
     fg_svg = BRANDING / "gei-wo-zhong-icon-foreground.svg"
+    bg_svg = BRANDING / "gei-wo-zhong-icon-background.svg"
     full_svg.write_text(icon_svg(), encoding="utf-8")
     fg_svg.write_text(icon_svg(ANDROID_FG_SCALE, ANDROID_FG_CENTER_Y, background=False), encoding="utf-8")
+    bg_svg.write_text(icon_svg(foreground=False, view=ANDROID_BG_VIEW), encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as tmp:
         work = pathlib.Path(tmp)
         full = render(full_svg, 2048, work)
         foreground = render(fg_svg, 1728, work)
+        background = render(bg_svg, 1728, work)
 
     def full_at(size):
         return full.resize((size, size), Image.LANCZOS)
@@ -429,14 +500,15 @@ def main():
     save_png(full_at(1024).convert("RGB"), BRANDING / "gei-wo-zhong-logo-master.png")
     save_png(full_at(1024).convert("RGB"), IOS_ICON)
 
-    # Android：自适应图标前景（108dp 图层）与旧版启动器图标（48dp）
+    # Android：自适应图标的前景、背景（均为 108dp 图层）与旧版启动器图标（48dp）
     for density, factor in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
         folder = ANDROID_RES / f"mipmap-{density}"
-        save_png(foreground.resize((round(108 * factor),) * 2, Image.LANCZOS), folder / "ic_launcher_foreground.png")
+        layer = (round(108 * factor),) * 2
+        save_png(foreground.resize(layer, Image.LANCZOS), folder / "ic_launcher_foreground.png")
+        save_png(background.resize(layer, Image.LANCZOS).convert("RGB"), folder / "ic_launcher_background.png")
         legacy = round(48 * factor)
         save_png(masked(full_at(legacy), superellipse_mask(legacy, 0.92)), folder / "ic_launcher.png")
         save_png(masked(full_at(legacy), circle_mask(legacy, 0.92)), folder / "ic_launcher_round.png")
-    (ANDROID_RES / "drawable" / "ic_launcher_background.xml").write_text(android_background_xml(), encoding="utf-8")
 
     # Windows：圆角方形，多尺寸 ICO
     ico_sizes = [16, 24, 32, 48, 64, 128, 256]
