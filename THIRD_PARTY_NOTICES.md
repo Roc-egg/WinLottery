@@ -13,7 +13,9 @@
 - 上游地址：https://github.com/PaddlePaddle/PaddleOCR 、https://huggingface.co/PaddlePaddle
 - 许可证正文：[licenses/PaddleOCR-Apache-2.0.txt](licenses/PaddleOCR-Apache-2.0.txt)
 
-三个模型均为官方发布的 ONNX，字典与识别模型内嵌字符表逐项一致；仓库按原样分发，未经过训练、转换、量化或字符表裁剪。下载地址、字节数和 SHA-256 由 `tools/ocr-models/fetch_models.py` 与 `PpOcrResourceLocks.kt` 共同锁定，CI 校验已提交文件。
+三个模型均取自官方发布的 ONNX，字典与识别模型内嵌字符表逐项一致。方向分类模型和字典按原样分发。
+
+**修改说明（Apache License 2.0 第 4 条）**：本仓库修改了 `detection.onnx` 与 `recognition.onnx`，把元素数不少于 1024 的 float32 权重改存为 float16，并在计算图最前面为每个这样的权重加入一个 Cast 节点，运行时还原为 float32（ADR-040）。网络结构、算子和其余权重均未改动，也未经过训练、量化计算、剪枝或字符表裁剪。官方文件与转换后文件的下载地址、字节数和 SHA-256，以及确定性转换过程，由 `tools/ocr-models/fetch_models.py` 记录并可重新生成；`PpOcrResourceLocks.kt` 锁定转换后的文件，CI 校验已提交文件。
 
 ## Microsoft ONNX Runtime
 

@@ -14,15 +14,16 @@ internal data class PpOcrResourceLock(
 /**
  * Android、iOS 和 Desktop 共用的 ONNX 模型资源锁。
  *
- * 三个模型都是 PaddlePaddle 官方 Hugging Face 仓库固定修订下的 `inference.onnx`，按原样分发；
- * 来源地址与修订由 `tools/ocr-models/fetch_models.py` 记录，并可重新下载校验。
+ * 三个模型都取自 PaddlePaddle 官方 Hugging Face 仓库固定修订下的 `inference.onnx`。方向分类模型按原样分发；
+ * 检测与识别模型按 ADR-040 把较大的 float32 权重改存 float16，加载时由 Cast 还原，这里锁定的是转换后的文件。
+ * 来源地址、官方文件哈希与确定性转换由 `tools/ocr-models/fetch_models.py` 记录，并可重新下载、转换和校验。
  */
 internal val PP_OCR_MODEL_RESOURCE_LOCKS: Map<PpOcrModel, PpOcrResourceLock> =
     mapOf(
         PpOcrModel.DETECTION to
             PpOcrResourceLock(
-                byteCount = 9_880_512,
-                sha256 = "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e",
+                byteCount = 5_015_840,
+                sha256 = "8794ecdfce7c638b9f8a170a86671027d877fb38010c002c60083d5ef6e88a86",
             ),
         PpOcrModel.ORIENTATION to
             PpOcrResourceLock(
@@ -31,8 +32,8 @@ internal val PP_OCR_MODEL_RESOURCE_LOCKS: Map<PpOcrModel, PpOcrResourceLock> =
             ),
         PpOcrModel.RECOGNITION to
             PpOcrResourceLock(
-                byteCount = 21_159_378,
-                sha256 = "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634",
+                byteCount = 10_670_158,
+                sha256 = "ffc87dc8ef4aae849a275e44b6f411595faeaa84763f68e051c2f50faa07b9a2",
             ),
     )
 
