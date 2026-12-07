@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "彩票核对与开奖查询"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "核对彩票、查询开奖与走势"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "给我中"
+    }
+  ]
+}

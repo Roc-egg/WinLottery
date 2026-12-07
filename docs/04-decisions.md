@@ -391,6 +391,20 @@
 - 原因：float16 存储只改变权重在文件中的表示，推理图与计算精度路径不变，票样上结果一致，却能把模型减半；原生库压缩是 Android 的标准打包方式，下载体积减少约 19 MB。两项都不改变识别流水线和失败关闭规则。
 - 影响：Android 安装时要解压原生库，安装稍慢，手机上多占一份约 32 MB 的解压副本；APK 本身变小，总占用与改前大致持平。升级模型时需要同时更新官方文件与转换后文件的哈希；更换模型、转换规则或阈值，仍须用同一批票样逐张对比，并以真机结果为最终验收。
 
+## ADR-041：鸿蒙版经 CPF-KMP-CMP 社区工具链单独构建，首版不含图片识别
+
+- 状态：已采用，2026-12-07；新增第五个平台，Android、iOS、Windows 与 macOS 的依赖、产物和行为不变（Lucide 图标改为仓库内路径数据，绘制结果相同）。
+- 背景：官方 Kotlin 与 Compose Multiplatform 没有 HarmonyOS 目标。社区 CPF-KMP-CMP（gitcode.com/CPF-KMP-CMP）提供分叉的 Kotlin 编译器（`ohosArm64`/`ohosX64` 目标）、Compose ArkUI 宿主和一批重新发布的库。与项目对齐的是 2026-11-28 发布的 KMP `2.4.21-0.1.0` 与 CMP `1.12.0-0.1.0`，社区标注为 Canary，不建议正式上线；同一仓库里的 `2.4.21-0.2.0-0x`、`1.12.2-0.2.0-0x` 是未发布的开发构建，不采用。
+- 决策：
+  - 构建隔离：Gradle 属性 `winLottery.ohos=true` 打开鸿蒙构建。此时 `settings.gradle.kts` 加入社区 Maven 仓库，并按 `gradle/ohos-versions.properties` 覆盖版本目录中的 Kotlin、Compose、material3、lifecycle、协程、序列化、datetime、Ktor、okio、sqlite 与 Room 运行时版本；只包含五个共享模块，不包含 Android 与桌面宿主。默认构建不访问社区仓库，四个已发布平台继续使用官方工具链。社区仓库同时代理 Maven Central，因此只允许从它解析带社区后缀（`-x.y.z` 或 `-x.y.z-nn`）的版本，其余依赖仍走官方仓库。
+  - 目标声明：根构建脚本为每个 KMP 模块反射调用社区插件的 `ohosArm64()`（官方插件没有这个方法，构建脚本要在两套插件下都能编译）；各模块用 `maybeCreate("ohosMain")` 声明鸿蒙依赖。只构建真机 `ohosArm64`，不构建 x86_64 模拟器目标。`shared` 在鸿蒙构建中不声明 JVM 目标，因为社区 `components-resources` 没有 JVM 构件。
+  - 依赖替换：鸿蒙网络用社区 `ktor-client-curl`（静态链接 libcurl 与 OpenSSL；CIO 在 Kotlin/Native 上不支持 TLS），并显式指定系统证书目录 `/etc/security/certificates`，证书校验保持开启。Room 运行时用社区 `3.0.2-0.1.0`，KSP 编译器与 Gradle 插件用官方 `3.0.2`；默认构建仍为 `3.0.1`。`com.composables:icons-lucide` 没有鸿蒙构件，改为在 `LucideIcons.kt` 中保存用到的 47 个图标的 SVG 路径，逐图标核对过路径节点与绘制属性，五个平台共用。
+  - 宿主：`harmonyApp` 是 DevEco 工程。`:shared:publish{Debug,Release}BinariesToHarmonyApp` 把 `libkn.so`、`libkn_api.h` 与 Compose 资源复制进来，这些产物不提交。NAPI 胶水把 ArkTS 上下文的 `filesDir`、`cacheDir`、`databaseDir` 传给 Kotlin 入口 `MainArkUIViewController`，Kotlin 侧不写死沙箱路径。`libentry.so` 须显式链接 `librawfile.z.so` 与 `libohresmgr.so`：`libkn.so` 调用其中的资源接口却没有声明依赖，缺少时启动即崩溃。渲染后端用 Skia 自渲染（`rendererBackend=skia`），与 Android、iOS 绘制一致。包名 `roc.win.lottery`，申请 `ohos.permission.INTERNET`；不声明备份扩展，数据库不进入系统备份，与 iOS 排除 iCloud 备份一致。签名由各自的 DevEco 账号生成，写入 `harmonyApp/build-profile.json5` 的签名配置不提交。
+  - 首版范围：官网开奖查询、历史走势、手动录入与中奖测算、本机票据库、随机选号和 AI 分析可用；拍照、导入图片与本地 OCR 暂不接入（鸿蒙没有官方 ONNX Runtime 包，需要用 OHOS NDK 自行编译），点击时明确提示改用手动录入，不使用演示数据。AI 连接配置只保存服务商、地址和模型，密钥只在本次运行有效；票据导出导入、启动检查更新（鸿蒙安装包不经 GitHub 发布）和应用内深浅色同步状态栏也暂不接入。
+- 验证：默认构建 `spotlessCheck jvmTest testAndroidHostTest` 与 iOS Simulator、Android、桌面编译通过。鸿蒙 debug 与 release 动态库均可链接（release 优化链接约 3 分钟、无内存问题），HAP 分别约 80 MB 与 60 MB。HUAWEI Mate 80（API 26）上安装签名包：启动、中文与图标绘制、模糊效果、经 HTTPS 拉取官网 50 期大乐透历史、杀进程重启后从数据库读取、返回键、导入图片的不可用提示、记录页均正常；release 包覆盖安装 debug 包后数据保留。手动录入后查询开奖并保存票据的完整流程、AI 请求、横屏与深色模式尚未在真机上逐项验收。
+- 原因：社区工具链是目前唯一能让共享 Kotlin 与 Compose 代码运行在鸿蒙上的路线，但它是 Canary 且分叉了编译器，不能让四个已发布平台随它变动。开关隔离让鸿蒙构建可以随社区版本更新，同时默认构建保持可复现。
+- 影响：鸿蒙构建依赖社区仓库与 OHPM 包 `@cpf-kmp-cmp/compose` 的可用性；升级社区版本时同步修改 `gradle/ohos-versions.properties` 与 `harmonyApp/entry/oh-package.json5`，并重新在真机上冒烟。以后接入识别需要单独 ADR：OHOS NDK 编译的 ONNX Runtime、系统图片选择器与相机，并按 ADR-040 的票样对比要求验收。
+
 ## 当前冻结状态
 
 V1.1、V1.2 与 V1.3 均已完成关闭；V1.4 已按 ADR-025 进入实施，其中“会话级快照”的历史开奖来源已由 ADR-026 改为本机保存的规范化开奖；查询开奖的已开奖期次按 ADR-027 保存到本机，AI 分析结果按 ADR-036 每个彩种保存最近一次，数据库模式为 v4。V1.3 已按 ADR-021 至 ADR-024 完成跨平台基本走势图、会话内官方历史开奖、首发数学策略、时间前推回测、双端界面与 `1.2.0 (4) → 1.3.0 (5)` 覆盖升级验收。V1.4 当前只冻结用户自备密钥、会话级快照、逐次确认、单请求费用边界、严格结构输出和本地失败关闭；后续若变更依赖、数据库模式、备份、导入冲突策略、随机方案持久化、历史开奖持久化或 AI 结果持久化，必须新增 ADR，不得在维护中隐式漂移。

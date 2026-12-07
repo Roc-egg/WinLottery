@@ -1,0 +1,5 @@
+# ArkTS 混淆规则；release 默认未开启混淆，开启前需确认不会改名 NAPI 导出的方法。
+-enable-property-obfuscation
+-enable-toplevel-obfuscation
+-enable-filename-obfuscation
+-enable-export-obfuscation

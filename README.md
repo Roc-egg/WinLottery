@@ -73,6 +73,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | 单式、多注单式、复式（含套餐票，大乐透和双色球）、倍数、大乐透追加 | 胆拖、快乐8 复式及未知票型 |
 | Android、iOS、Windows 与 macOS 个人自用 | 应用市场公开分发、完整真机矩阵和商用数据授权 |
 | 四平台系统选图、共享本地 OCR、人工确认、官网查询与 Room | 桌面摄像头、真实票准确率承诺、目标平台裁剪及完整签名/公证 |
+| 鸿蒙手机实验版（arm64，API 17+）：官网查询、走势、手动录入、记录、选号与 AI | 鸿蒙拍照、导入图片、本地识别、票据导出导入、更新检查与应用市场分发 |
 
 自动识别结果始终需要用户确认。只要从官网取得该期开奖号码，应用就直接给出中奖或未中奖结论，奖金未公布时显示待官方确认；期号、开奖号码或规则状态无法确定时，应用不会输出确定的“未中奖”结论。
 
@@ -93,7 +94,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
               :shared:domain
 ```
 
-`iosApp` 通过静态 `Shared.framework` 接入共享代码，不属于 Gradle 项目。`:desktopApp` 为独立 ONNX Runtime 工作进程额外直接依赖 `:shared:recognition`。
+`iosApp` 通过静态 `Shared.framework` 接入共享代码，不属于 Gradle 项目。鸿蒙宿主 `harmonyApp` 是 DevEco 工程，通过 `:shared` 链接出的 `libkn.so` 接入，只在打开鸿蒙构建开关时参与（ADR-041）。`:desktopApp` 为独立 ONNX Runtime 工作进程额外直接依赖 `:shared:recognition`。
 
 ### 技术栈
 
@@ -103,6 +104,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | Android | Android Application、CameraX、ONNX Runtime、R8 |
 | iOS | SwiftUI 宿主、Kotlin/Native、AVFoundation、ONNX Runtime Swift |
 | Windows/macOS | Compose Desktop、系统文件选择器、ONNX Runtime Java、Room 3、MSI/DMG |
+| HarmonyOS（实验） | CPF-KMP-CMP 社区版 Kotlin/Native 与 Compose、ArkTS 宿主、Ktor Curl、Room 3 |
 | 数据访问 | Ktor、OkHttp、Darwin、官方 JSON/PDF 数据适配 |
 | 本地存储 | Room 3、SQLite Bundled、规范化 JSON 逻辑包 |
 | 质量保障 | Kotlin Test、Android Instrumentation、iOS Simulator、桌面成品 OCR 验收、Spotless、GitHub Actions |
@@ -141,6 +143,17 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 ```
 
 iOS 首次构建前先在仓库根目录运行 `python3 -I tools/ios/fetch_onnxruntime.py`，从 nuget.org 的微软官方包取出并校验 ONNX Runtime xcframework（见 ADR-039），再用 Xcode 打开 `iosApp/iosApp.xcodeproj`，构建 `iosApp` Scheme。固定虚拟机脚本会校验精确设备身份，目标不匹配时直接停止，不会回退到其他 ADB 或 iOS 设备。
+
+### 鸿蒙版（实验）
+
+鸿蒙版使用 CPF-KMP-CMP 社区工具链（KMP `2.4.21-0.1.0`、CMP `1.12.0-0.1.0`，社区标注为 Canary），由 `-PwinLottery.ohos=true` 单独打开，默认构建与四个已发布平台不受影响；社区版本集中在 `gradle/ohos-versions.properties`。需要安装 DevEco Studio（含 HarmonyOS SDK API 17 及以上）。
+
+```bash
+# 链接 libkn.so，并把它和导出头文件复制进 harmonyApp（发布包用 publishReleaseBinariesToHarmonyApp）
+./gradlew -PwinLottery.ohos=true :shared:publishDebugBinariesToHarmonyApp
+```
+
+然后用 DevEco Studio 打开 `harmonyApp`，在 Project Structure → Signing Configs 中勾选 Support HarmonyOS 与自动签名，连接设备后运行。签名配置会写入 `harmonyApp/build-profile.json5`，含本机路径和加密口令，不要提交。目前只构建真机 `arm64-v8a`；拍照、导入图片与本地识别尚未接入，首页可用手动录入。
 
 `v1.3.1` 起，GitHub Release 同时发布 Android `arm64-v8a` 签名 APK、iOS `iphoneos arm64` 未签名 IPA、macOS Apple Silicon 未签名 DMG 和 Windows x64 未签名 MSI，并附统一 SHA-256 清单。未签名 IPA 不能直接安装，使用者必须自行准备有效证书和描述文件完成重新签名；桌面发布包尚未完成 Developer ID、公证或 Authenticode 签名，系统可能要求手动确认来源。
 

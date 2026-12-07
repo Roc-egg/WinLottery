@@ -7,7 +7,8 @@
 立体感来自三处：鱼身按圆柱体表面法线计算暗部与高光，彩球按球体着色，投影分远近两层。
 
 依赖：Python 3 + Pillow、Google Chrome（无头模式渲染 SVG）、macOS 的 iconutil（生成 .icns）。
-用法：在仓库根目录执行 `python3 design/branding/generate_icons.py`。
+用法：在仓库根目录执行 `python3 design/branding/generate_icons.py`；
+加 `--harmony-only` 只导出鸿蒙图标，不改动其他平台已提交的位图。
 可用环境变量 CHROME 指定 Chrome 可执行文件路径。
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -26,6 +28,8 @@ BRANDING = ROOT / "design" / "branding"
 ANDROID_RES = ROOT / "androidApp" / "src" / "main" / "res"
 IOS_ICON = ROOT / "iosApp" / "iosApp" / "Assets.xcassets" / "AppIcon.appiconset" / "app-icon-1024.png"
 DESKTOP_PACKAGING = ROOT / "desktopApp" / "src" / "main" / "packaging"
+HARMONY_APP_MEDIA = ROOT / "harmonyApp" / "AppScope" / "resources" / "base" / "media"
+HARMONY_ENTRY_MEDIA = ROOT / "harmonyApp" / "entry" / "src" / "main" / "resources" / "base" / "media"
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
 # 极光池水：左上青、中间蓝、右下紫的线性渐变，叠一层中心提亮、水面焦散光纹和左上天光。
@@ -477,9 +481,37 @@ def mac_icon(full: Image.Image, size: int) -> Image.Image:
     return canvas
 
 
+def export_harmony():
+    """鸿蒙分层图标：前景与背景都是 1024 满铺方图、不留内边距，叠加后与 iOS 整图相同，由系统按场景裁切。
+
+    启动窗口图标用整图裁成圆角方形。前景与背景只作为临时 SVG 渲染，不另存母版。
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        work = pathlib.Path(tmp)
+        fg_svg = work / "harmony-foreground.svg"
+        bg_svg = work / "harmony-background.svg"
+        full_svg = work / "harmony-full.svg"
+        fg_svg.write_text(icon_svg(background=False), encoding="utf-8")
+        bg_svg.write_text(icon_svg(foreground=False), encoding="utf-8")
+        full_svg.write_text(icon_svg(), encoding="utf-8")
+        foreground = render(fg_svg, 2048, work).resize((1024, 1024), Image.LANCZOS)
+        background = render(bg_svg, 2048, work).resize((1024, 1024), Image.LANCZOS).convert("RGB")
+        full = render(full_svg, 2048, work)
+    for folder in (HARMONY_APP_MEDIA, HARMONY_ENTRY_MEDIA):
+        save_png(foreground, folder / "foreground.png")
+        save_png(background, folder / "background.png")
+    start = 288
+    save_png(masked(full.resize((start, start), Image.LANCZOS), superellipse_mask(start, 1.0)),
+             HARMONY_ENTRY_MEDIA / "startIcon.png")
+
+
 def main():
     if not pathlib.Path(CHROME).exists():
         raise SystemExit(f"找不到 Chrome：{CHROME}，可用环境变量 CHROME 指定")
+    if "--harmony-only" in sys.argv[1:]:
+        export_harmony()
+        print("鸿蒙图标已更新")
+        return
     full_svg = BRANDING / "gei-wo-zhong-icon.svg"
     fg_svg = BRANDING / "gei-wo-zhong-icon-foreground.svg"
     bg_svg = BRANDING / "gei-wo-zhong-icon-background.svg"
@@ -528,6 +560,9 @@ def main():
                            check=True)
     else:
         print("未找到 iconutil，跳过 macOS .icns（需在 macOS 上运行）")
+
+    # 鸿蒙：分层图标与启动窗口图标
+    export_harmony()
     print("图标已更新")
 
 

@@ -38,4 +38,11 @@
 
 **修改说明**：该库没有鸿蒙构件，仓库改为只保留用到的图标，把原库生成的 ImageVector 构建代码还原为 SVG 路径字符串；视口、描边宽度、端点、拐角、斜接上限与填充均与原库一致，逐个图标核对过路径节点（ADR-041）。
 
+## CPF-KMP-CMP 鸿蒙构建组件
+
+仅鸿蒙安装包（`-PwinLottery.ohos=true` 构建、`harmonyApp` 打包）包含以下社区组件，Android、iOS、Windows 与 macOS 安装包不包含：
+
+- Kotlin/Native、Compose Multiplatform、Skiko 及 kotlinx 系列库的 CPF-KMP-CMP 社区版（`-0.1.0` 后缀），以及 OHPM 包 `@cpf-kmp-cmp/compose`：Apache License 2.0，上游地址 https://gitcode.com/CPF-KMP-CMP
+- `io.ktor:ktor-client-curl` 社区版静态链接的 libcurl（curl License）、OpenSSL（Apache License 2.0）与 nghttp2（MIT License）
+
 正式分发前必须把适用许可证正文和 ONNX Runtime 官方 `ThirdPartyNotices.txt` 纳入发布材料，并按目标平台核对最终二进制中的第三方组件。本文件不是完整的全项目依赖清单。
