@@ -21,7 +21,6 @@ kotlinx-datetime = "0.8.0"
 ktor = "3.5.2"
 ktlint = "1.8.0"
 material3 = "1.12.0-alpha03"
-lucide = "1.1.0"
 spotless = "8.10.0"
 okio = "3.18.1"
 onnxruntime = "1.29.0"
@@ -63,7 +62,6 @@ kotlinx-coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-co
 kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
-lucide-icons = { module = "com.composables:icons-lucide", version.ref = "lucide" }
 ktor-clientCore = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-clientContentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-clientDarwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }

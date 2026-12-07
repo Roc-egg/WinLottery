@@ -26,4 +26,16 @@
 - 上游地址：https://github.com/microsoft/onnxruntime （2026-11-18 起在 GitHub 返回 404）、https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime
 - 许可证正文：[licenses/ONNX-Runtime-MIT.txt](licenses/ONNX-Runtime-MIT.txt)
 
+## Lucide 图标
+
+| 应用内文件 | 上游组件 |
+|---|---|
+| `shared/src/commonMain/kotlin/roc/win/lottery/app/ui/LucideIcons.kt` | `com.composables:icons-lucide:1.1.0` 中 47 个图标的路径数据 |
+
+- 许可证：图标本身为 Lucide 的 ISC License（其中源自 Feather 的图标另附 MIT License）；Compose 封装为 Composable Horizons 的 MIT License
+- 上游地址：https://github.com/lucide-icons/lucide 、https://github.com/composablehorizons/composeicons
+- 许可证正文：[licenses/Lucide-ISC.txt](licenses/Lucide-ISC.txt)、[licenses/Composeicons-MIT.txt](licenses/Composeicons-MIT.txt)
+
+**修改说明**：该库没有鸿蒙构件，仓库改为只保留用到的图标，把原库生成的 ImageVector 构建代码还原为 SVG 路径字符串；视口、描边宽度、端点、拐角、斜接上限与填充均与原库一致，逐个图标核对过路径节点（ADR-041）。
+
 正式分发前必须把适用许可证正文和 ONNX Runtime 官方 `ThirdPartyNotices.txt` 纳入发布材料，并按目标平台核对最终二进制中的第三方组件。本文件不是完整的全项目依赖清单。

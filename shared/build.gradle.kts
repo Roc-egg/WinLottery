@@ -69,7 +69,6 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.kotlinx.datetime)
-            implementation(libs.lucide.icons)
             implementation(libs.okio)
         }
         commonTest.dependencies {
