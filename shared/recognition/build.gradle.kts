@@ -1,6 +1,9 @@
 import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+/** 是否构建鸿蒙产物，ohosArm64 目标由根构建脚本统一声明。 */
+val ohosBuild = providers.gradleProperty("winLottery.ohos").orNull == "true"
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
@@ -66,6 +69,12 @@ kotlin {
         }
         jvmTest {
             resources.srcDir("src/commonMain/resources")
+        }
+        if (ohosBuild) {
+            // 默认层级模板稍后才建立 ohosMain，这里按名称取用，与官方 iosMain 访问器的做法相同。
+            maybeCreate("ohosMain").dependencies {
+                implementation(libs.okio)
+            }
         }
     }
 }

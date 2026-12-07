@@ -1,5 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+/** 是否构建鸿蒙产物，ohosArm64 目标由根构建脚本统一声明。 */
+val ohosBuild = providers.gradleProperty("winLottery.ohos").orNull == "true"
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
@@ -60,6 +63,9 @@ dependencies {
     add("kspIosArm64", libs.room3.compiler)
     add("kspIosSimulatorArm64", libs.room3.compiler)
     add("kspJvm", libs.room3.compiler)
+    if (ohosBuild) {
+        add("kspOhosArm64", libs.room3.compiler)
+    }
 }
 
 room3 {

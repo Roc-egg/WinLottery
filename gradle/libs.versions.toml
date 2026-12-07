@@ -27,7 +27,9 @@ onnxruntime = "1.29.0"
 onnxruntime-mobile = "1.29.0"
 pdfbox = "3.0.8"
 tom-roush-pdfbox = "2.0.27.0"
+# Room 运行时；编译器与 Gradle 插件单列，鸿蒙构建的运行时换成社区版后编译器仍取官方同基线版本。
 room3 = "3.0.1"
+room3-tooling = "3.0.1"
 androidx-sqlite = "2.7.0"
 ksp = "2.3.11"
 
@@ -54,6 +56,7 @@ compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.re
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+compose-export = { module = "org.jetbrains.compose.export:export", version.ref = "composeMultiplatform" }
 compose-uiBackhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeMultiplatform" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
@@ -63,6 +66,7 @@ kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-te
 kotlinx-serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 ktor-clientCore = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-clientCurl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }
 ktor-clientContentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-clientDarwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-clientMock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
@@ -74,7 +78,7 @@ onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android"
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 tom-roush-pdfbox = { module = "com.tom-roush:pdfbox-android", version.ref = "tom-roush-pdfbox" }
 room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
+room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3-tooling" }
 room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidx-sqlite" }
 
@@ -87,5 +91,5 @@ kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-room3 = { id = "androidx.room3", version.ref = "room3" }
+room3 = { id = "androidx.room3", version.ref = "room3-tooling" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
