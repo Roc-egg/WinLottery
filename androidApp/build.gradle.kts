@@ -56,6 +56,11 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        // 原生库在 APK 内压缩存放、安装时解压（ADR-040）：ONNX Runtime 约 30.6 MB 压缩后约 11.6 MB，
+        // 安装包经 GitHub 下载，优先减小下载体积；代价是安装后多占一份解压出的原生库。
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
     buildTypes {
         debug {
