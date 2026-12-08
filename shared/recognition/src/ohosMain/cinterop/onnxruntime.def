@@ -1,0 +1,31 @@
+# ONNX Runtime 1.23.2 C API 绑定，头文件取自 Maven Central com.microsoft.onnxruntime:onnxruntime-android:1.23.2 的 headers/。
+# 运行时由 OHPM 包 @ohos/onnxruntime（ONNX Runtime 1.23.2）提供，启动时 dlopen 后用 dlsym 取 OrtGetApiBase，
+# 因此不生成该函数的直接绑定，libkn.so 也不在链接期依赖它。
+package = roc.win.lottery.recognition.onnxruntime
+headers = onnxruntime_c_api.h
+headerFilter = onnxruntime_c_api.h
+excludedFunctions = OrtGetApiBase
+compilerOpts = -O2
+
+---
+
+/*
+ * 逐行取最大值的位置与概率，用于文字识别输出的 CTC 归约。
+ * 识别输出每次约百万个元素，放在 Kotlin 里逐个读原生指针在 Debug 包中要数十秒，这里按 -O2 编译。
+ * 同值时取靠前的下标，与 Android、iOS 的比较规则一致。
+ */
+static inline void winlottery_argmax_rows(const float *data, int rows, int columns, int *indices, float *scores) {
+    for (int row = 0; row < rows; ++row) {
+        const float *values = data + (long)row * columns;
+        int best = 0;
+        float bestScore = values[0];
+        for (int column = 1; column < columns; ++column) {
+            if (values[column] > bestScore) {
+                best = column;
+                bestScore = values[column];
+            }
+        }
+        indices[row] = best;
+        scores[row] = bestScore;
+    }
+}

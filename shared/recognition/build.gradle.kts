@@ -1,5 +1,6 @@
 import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 /** 是否构建鸿蒙产物，ohosArm64 目标由根构建脚本统一声明。 */
 val ohosBuild = providers.gradleProperty("winLottery.ohos").orNull == "true"
@@ -34,6 +35,15 @@ kotlin {
     jvm()
     iosArm64()
     iosSimulatorArm64()
+    if (ohosBuild) {
+        targets.named("ohosArm64", KotlinNativeTarget::class.java) {
+            compilations.getByName("main").cinterops.create("onnxruntime") {
+                // ONNX Runtime 1.23.2 C API；运行时库来自 harmonyApp 依赖的 OHPM 包 @ohos/onnxruntime。
+                definitionFile.set(file("src/ohosMain/cinterop/onnxruntime.def"))
+                includeDirs(file("src/ohosMain/cinterop/onnxruntime"))
+            }
+        }
+    }
 
     sourceSets {
         androidMain {
