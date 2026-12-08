@@ -13,5 +13,5 @@ export const MainArkUIViewController: (
 /** 注册 Kotlin 请求系统能力的处理函数：handler(requestId, action, argument)。 */
 export const registerPlatformBridge: (handler: (requestId: number, action: string, argument: string) => void) => void;
 
-/** 回传系统能力结果：`success`、`cancelled` 或 `failure:<说明>`。 */
+/** 回传系统能力结果：`success`、带内容的 `success:<内容>`、`cancelled` 或 `failure:<说明>`。 */
 export const completePlatformRequest: (requestId: number, result: string) => void;

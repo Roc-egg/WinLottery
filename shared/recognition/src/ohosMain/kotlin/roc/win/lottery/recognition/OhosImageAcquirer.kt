@@ -12,7 +12,8 @@ import kotlin.uuid.Uuid
 /**
  * 由 ArkTS 执行的系统操作。
  *
- * 请求在 ArkTS 主线程上调用系统选图器或相机，结果以简单文本回传：`success`、`cancelled` 或 `failure:<说明>`。
+ * 请求在 ArkTS 主线程上调用系统能力，结果以简单文本回传：`success`（或带结果的 `success:<内容>`）、
+ * `cancelled` 或 `failure:<说明>`。
  */
 fun interface OhosPlatformRequester {
     /**
@@ -35,6 +36,15 @@ object OhosPlatformActions {
 
     /** 用系统相机拍一张照片，保存到参数指定的文件。 */
     const val TAKE_PHOTO = "takePhoto"
+
+    /** 用系统文件选择器选一个逻辑票据包，复制到参数 JSON 指定的文件，结果带回所选文件名。 */
+    const val IMPORT_TICKET_RECORDS = "importTicketRecords"
+
+    /** 用系统保存选择器选择位置，把参数 JSON 指定的文件写过去。 */
+    const val EXPORT_TICKET_RECORDS = "exportTicketRecords"
+
+    /** 用系统 PDF 能力读取参数指定文件的文本层和结构信息，结果为 JSON。 */
+    const val EXTRACT_PDF_TEXT = "extractPdfText"
 
     /** 用系统默认浏览器打开参数指定的 https 地址。 */
     const val OPEN_URL = "openUrl"

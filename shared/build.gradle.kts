@@ -100,6 +100,8 @@ kotlin {
             // 默认层级模板稍后才建立 ohosMain，这里按名称取用，与官方 iosMain 访问器的做法相同。
             maybeCreate("ohosMain").dependencies {
                 api(libs.compose.export)
+                // 与 ArkTS 平台桥交换的参数和结果用 JSON 编码。
+                implementation(libs.kotlinx.serializationJson)
             }
         }
     }

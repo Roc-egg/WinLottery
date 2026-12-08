@@ -57,7 +57,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | 中奖测算 | 大乐透、双色球、快乐8（选一至选十单式）；单期与受控连续多期；多注单式、倍数和大乐透追加 |
 | 开奖证据 | 按精确期号查询、双官方数据面核对、历史官方 PDF 证据和内容冲突阻断 |
 | 记录管理 | Room 3 跨平台结构化存储、增删清空、二次查询和数据库显式迁移 |
-| 数据迁移 | 四平台系统文件选择器、规范化 JSON 导入导出、SHA-256 校验和冲突处理 |
+| 数据迁移 | 四平台与鸿蒙系统文件选择器、规范化 JSON 导入导出、SHA-256 校验和冲突处理 |
 | 随机选号 | 大乐透、双色球合法随机号码；`1..20` 期、每期 `1..10` 注、最多 `200` 注及受控跨期模式 |
 | 历史走势 | 大乐透前后区、双色球红蓝球；官方最新期向前 `50 / 80 / 120 / 300 / 500` 期及遗漏统计 |
 | 数学研究 | 固定频次遗漏策略、下一期候选、450 期样本外前推回测、精确随机基线与责任说明 |
@@ -73,7 +73,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | 单式、多注单式、复式（含套餐票，大乐透和双色球）、倍数、大乐透追加 | 胆拖、快乐8 复式及未知票型 |
 | Android、iOS、Windows 与 macOS 个人自用 | 应用市场公开分发、完整真机矩阵和商用数据授权 |
 | 四平台系统选图、共享本地 OCR、人工确认、官网查询与 Room | 桌面摄像头、真实票准确率承诺、目标平台裁剪及完整签名/公证 |
-| 鸿蒙手机实验版（arm64，API 17+）：系统相机拍照、系统选图、本地 OCR、官网查询、走势、记录、选号与 AI | 鸿蒙自建取景相机、票据导出导入、更新检查与应用市场分发 |
+| 鸿蒙手机实验版（arm64，API 17+）：系统相机拍照、系统选图、本地 OCR、官网查询与大乐透公告核对、走势、记录与导出导入、选号、AI（密钥加密保存）与更新检查 | 鸿蒙应用市场分发；GitHub 发布页暂不提供鸿蒙安装包 |
 
 自动识别结果始终需要用户确认。只要从官网取得该期开奖号码，应用就直接给出中奖或未中奖结论，奖金未公布时显示待官方确认；期号、开奖号码或规则状态无法确定时，应用不会输出确定的“未中奖”结论。
 
@@ -104,7 +104,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | Android | Android Application、CameraX、ONNX Runtime、R8 |
 | iOS | SwiftUI 宿主、Kotlin/Native、AVFoundation、ONNX Runtime Swift |
 | Windows/macOS | Compose Desktop、系统文件选择器、ONNX Runtime Java、Room 3、MSI/DMG |
-| HarmonyOS（实验） | CPF-KMP-CMP 社区版 Kotlin/Native 与 Compose、ArkTS 宿主、系统相机与选图器、ONNX Runtime（`@ohos/onnxruntime`）、Ktor Curl、Room 3 |
+| HarmonyOS（实验） | CPF-KMP-CMP 社区版 Kotlin/Native 与 Compose、ArkTS 宿主、系统相机与文件/图片选择器、PDF Kit、通用密钥库 HUKS、ONNX Runtime（`@ohos/onnxruntime`）、Ktor Curl、Room 3 |
 | 数据访问 | Ktor、OkHttp、Darwin、官方 JSON/PDF 数据适配 |
 | 本地存储 | Room 3、SQLite Bundled、规范化 JSON 逻辑包 |
 | 质量保障 | Kotlin Test、Android Instrumentation、iOS Simulator、桌面成品 OCR 验收、Spotless、GitHub Actions |
@@ -153,7 +153,7 @@ iOS 首次构建前先在仓库根目录运行 `python3 -I tools/ios/fetch_onnxr
 ./gradlew -PwinLottery.ohos=true :shared:publishDebugBinariesToHarmonyApp
 ```
 
-然后用 DevEco Studio 打开 `harmonyApp`，在 Project Structure → Signing Configs 中勾选 Support HarmonyOS 与自动签名，连接设备后运行。签名配置会写入 `harmonyApp/build-profile.json5`，含本机路径和加密口令，不要提交。目前只构建真机 `arm64-v8a`。拍照用系统相机、导入用系统图库选择器，本地识别使用 `@ohos/onnxruntime`（ONNX Runtime 1.23.2）与其他平台相同的 PP-OCR 模型（ADR-042）。
+然后用 DevEco Studio 打开 `harmonyApp`，在 Project Structure → Signing Configs 中勾选 Support HarmonyOS 与自动签名，连接设备后运行。签名配置会写入 `harmonyApp/build-profile.json5`，含本机路径和加密口令，不要提交。目前只构建真机 `arm64-v8a`。拍照用系统相机、导入用系统图库选择器，本地识别使用 `@ohos/onnxruntime`（ONNX Runtime 1.23.2）与其他平台相同的 PP-OCR 模型（ADR-042）。票据导出导入用系统文件选择器，AI 密钥用通用密钥库加密保存，大乐透官方 PDF 公告用 PDF Kit 交叉核对（需 API 23 及以上），版本更新提示打开 GitHub 发布页（ADR-043）。
 
 `v1.3.1` 起，GitHub Release 同时发布 Android `arm64-v8a` 签名 APK、iOS `iphoneos arm64` 未签名 IPA、macOS Apple Silicon 未签名 DMG 和 Windows x64 未签名 MSI，并附统一 SHA-256 清单。未签名 IPA 不能直接安装，使用者必须自行准备有效证书和描述文件完成重新签名；桌面发布包尚未完成 Developer ID、公证或 Authenticode 签名，系统可能要求手动确认来源。
 

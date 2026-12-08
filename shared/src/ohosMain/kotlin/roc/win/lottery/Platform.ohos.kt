@@ -2,10 +2,14 @@ package roc.win.lottery
 
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
+import okio.FileSystem
 import roc.win.lottery.app.AppBuildInfo
 import roc.win.lottery.app.AppContainer
 import roc.win.lottery.app.AppDistribution
+import roc.win.lottery.app.OhosSuperLottoPdfTextExtractor
+import roc.win.lottery.app.OhosTicketRecordFileExchange
 import roc.win.lottery.app.SkiaTicketImageCodec
+import roc.win.lottery.app.cacheSubdirectory
 import roc.win.lottery.data.GitHubAppReleaseRepository
 import roc.win.lottery.data.HttpAiAnalysisProvider
 import roc.win.lottery.data.OfficialDrawRepository
@@ -42,9 +46,8 @@ class OhosPlatform : Platform {
 actual fun getPlatform(): Platform = OhosPlatform()
 
 /**
- * 创建鸿蒙应用容器：系统相机拍照、系统选图、本地 PP-OCR、官网开奖查询、本机数据库、走势、AI 分析与更新检查。
- *
- * 票据导出导入尚未接入系统文件选择器。
+ * 创建鸿蒙应用容器：系统相机拍照、系统选图、本地 PP-OCR、官网开奖查询与大乐透公告核对、本机数据库、
+ * 票据导出导入、走势、AI 分析与更新检查。
  *
  * @param filesDirectory 应用私有文件目录，保存外观和 AI 连接配置。
  * @param cacheDirectory 应用缓存目录，保存流程中的临时票图。
@@ -61,7 +64,14 @@ fun createOhosAppContainer(
     resourceManager: COpaquePointer?,
     versionName: String?,
 ): AppContainer {
-    val officialDrawRepository = OfficialDrawRepository()
+    // 系统文件选择器与 PDF Kit 都经应用缓存目录中的临时文件中转，用完即删。
+    val transferDirectory = cacheSubdirectory(cacheDirectory, TRANSFER_DIRECTORY_NAME)
+    // 上次运行中途被杀时可能留下含票据内容的中转文件，启动时先清空。
+    runCatching { FileSystem.SYSTEM.deleteRecursively(transferDirectory, mustExist = false) }
+    val officialDrawRepository =
+        OfficialDrawRepository(
+            superLottoPdfTextExtractor = OhosSuperLottoPdfTextExtractor(OhosPlatformBridge, transferDirectory),
+        )
     val buildInfo = versionName?.let { AppBuildInfo(version = it, distribution = AppDistribution.HARMONYOS) }
     val localStorage = createOhosLocalStorage(databaseDirectory)
     val appPaths = OhosAppPaths(cacheDirectory)
@@ -104,6 +114,7 @@ fun createOhosAppContainer(
             historicalDrawStore = localStorage.historicalDrawStore,
             drawResultStore = localStorage.drawResultStore,
             aiAnalysisRecordStore = localStorage.aiAnalysisRecordStore,
+            ticketRecordFileExchange = OhosTicketRecordFileExchange(OhosPlatformBridge, transferDirectory),
             appBuildInfo = buildInfo,
             appReleaseRepository = buildInfo?.let { GitHubAppReleaseRepository() },
             appUpdateStore = createOhosAppUpdateStore(filesDirectory),
@@ -121,3 +132,6 @@ fun createOhosAppContainer(
     }
     return container
 }
+
+/** 系统文件选择器与 PDF Kit 中转临时文件的缓存子目录。 */
+private const val TRANSFER_DIRECTORY_NAME = "PlatformTransfer"
