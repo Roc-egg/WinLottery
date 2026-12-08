@@ -9,7 +9,7 @@
 /local.properties
 /oh_modules
 /build
-**/oh-package-lock.json5
+# oh-package-lock.json5 需要提交：它固定 @ohos/onnxruntime 等二进制包的完整性哈希。
 /entry/oh_modules
 /entry/build
 /entry/.cxx
@@ -19,3 +19,4 @@
 /entry/libs/
 /entry/src/main/cpp/include/
 /entry/src/main/resources/rawfile/composeResources/
+/entry/src/main/resources/rawfile/ppocr/

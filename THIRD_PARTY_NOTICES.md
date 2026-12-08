@@ -22,6 +22,7 @@
 - Android：`com.microsoft.onnxruntime:onnxruntime-android:1.29.0`
 - iOS：NuGet `Microsoft.ML.OnnxRuntime:1.24.2` 中的 `onnxruntime.xcframework`，由 `tools/ios/fetch_onnxruntime.py` 锁定字节数和 SHA-256；Objective-C 绑定源码取自 `onnxruntime-swift-package-manager` `1.24.2`（提交 `b7fb7f7d`），随仓库保存在 `iosApp/Vendor/onnxruntime-swift-package-manager/`，附原 MIT `LICENSE`
 - Desktop：`com.microsoft.onnxruntime:onnxruntime:1.29.0`
+- HarmonyOS：OHPM `@ohos/onnxruntime:1.0.0`（OpenHarmony 三方库组织为鸿蒙编译的 ONNX Runtime 1.23.2，MIT，https://gitcode.com/OpenHarmony-ApplicationTPC/ohos_onnxruntime ），连带 `@ohos/aki:1.3.3`（Apache License 2.0，https://gitcode.com/CPF-ApplicationTPC/aki ）；两者的 sha512 完整性哈希由 `harmonyApp/entry/oh-package-lock.json5` 固定。Kotlin 使用的 C API 头文件 `onnxruntime_c_api.h`、`onnxruntime_ep_c_api.h` 取自 Maven Central `com.microsoft.onnxruntime:onnxruntime-android:1.23.2` 的 `headers/`（AAR SHA-1 `6c74a76bb284681c2d73288095c7320f1f7079b2`），原样保存在 `shared/recognition/src/ohosMain/cinterop/onnxruntime/`
 - 许可证：MIT
 - 上游地址：https://github.com/microsoft/onnxruntime （2026-11-18 起在 GitHub 返回 404）、https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime
 - 许可证正文：[licenses/ONNX-Runtime-MIT.txt](licenses/ONNX-Runtime-MIT.txt)

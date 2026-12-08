@@ -8,6 +8,8 @@
   "dependencies": {
     "libentry.so": "file:./src/main/cpp/types/libentry",
     // 版本须与 gradle/ohos-versions.properties 中的 composeMultiplatform 一致。
-    "@cpf-kmp-cmp/compose": "1.12.0-0.1.0"
+    "@cpf-kmp-cmp/compose": "1.12.0-0.1.0",
+    // ONNX Runtime 1.23.2（OpenHarmony 三方库组织发布）；Kotlin 通过 dlopen 使用其中导出的 C API 运行识别模型。
+    "@ohos/onnxruntime": "1.0.0"
   }
 }

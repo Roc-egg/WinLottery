@@ -110,11 +110,16 @@ dependencies {
 }
 
 if (ohosBuild) {
-    // 把鸿蒙动态库、导出头文件和 Compose 资源复制到 DevEco 工程 harmonyApp，之后由 hvigor 打包 HAP。
+    // 把鸿蒙动态库、导出头文件、Compose 资源和识别模型复制到 DevEco 工程 harmonyApp，之后由 hvigor 打包 HAP。
+    // 识别模型与字典目录与 PpOcrCore.kt 的 PP_OCR_RESOURCE_ROOT 一致。
+    val ppOcrResources =
+        rootProject.layout.projectDirectory
+            .dir("shared/recognition/src/commonMain/resources")
+            .dir("roc/win/lottery/recognition/models/ppocr")
     listOf("Debug", "Release").forEach { buildType ->
         tasks.register<Copy>("publish${buildType}BinariesToHarmonyApp") {
             group = "harmony"
-            description = "把 ${buildType.lowercase()} 版 libkn.so、libkn_api.h 和 Compose 资源复制到 harmonyApp。"
+            description = "把 ${buildType.lowercase()} 版 libkn.so、libkn_api.h、Compose 资源和识别模型复制到 harmonyApp。"
             dependsOn("link${buildType}SharedOhosArm64")
             val binaryDirectory = layout.buildDirectory.dir("bin/ohosArm64/${buildType.lowercase()}Shared")
             into(rootProject.layout.projectDirectory.dir("harmonyApp/entry"))
@@ -129,6 +134,10 @@ if (ohosBuild) {
             // 鸿蒙上 Compose 资源从 rawfile/composeResources/<资源包名> 读取，包名与生成的 Res 类一致。
             from("src/commonMain/composeResources") {
                 into("src/main/resources/rawfile/composeResources/winlottery.shared.generated.resources")
+            }
+            // 识别模型与字典随 HAP 打包，运行时先核对与其他平台相同的资源锁再使用。
+            from(ppOcrResources) {
+                into("src/main/resources/rawfile/ppocr")
             }
         }
     }

@@ -2,6 +2,7 @@ import { ArkUIViewController, Compose } from '@cpf-kmp-cmp/compose';
 import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import nativeApi from 'libentry.so';
+import { registerPlatformBridge } from '../platform/PlatformBridge';
 
 const DOMAIN = 0x0000;
 const TAG = 'WinLottery';
@@ -15,9 +16,12 @@ struct Index {
 
   aboutToAppear() {
     try {
-      // 目录从应用上下文读取后交给 Kotlin，数据库、偏好和临时票图都留在应用沙箱内。
+      // 目录从应用上下文读取后交给 Kotlin，数据库、偏好和临时票图都留在应用沙箱内；
+      // 资源管理器用于读取随包的识别模型。系统能力处理函数须在界面可操作前注册。
       const context = getContext(this) as common.UIAbilityContext;
-      this.controller = nativeApi.MainArkUIViewController(context.filesDir, context.cacheDir, context.databaseDir);
+      registerPlatformBridge(context);
+      this.controller = nativeApi.MainArkUIViewController(
+        context.filesDir, context.cacheDir, context.databaseDir, context.resourceManager);
       if (!this.controller) {
         this.errorMessage = '界面初始化失败';
       }

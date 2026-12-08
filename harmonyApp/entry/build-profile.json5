@@ -11,6 +11,12 @@
       "cppFlags": "",
       // 只构建真机 arm64，与 Gradle 的 ohosArm64 目标一致。
       "abiFilters": ["arm64-v8a"]
+    },
+    "nativeLib": {
+      // 依赖的 HAR 自带 armeabi-v7a 与 x86_64 库，应用只面向 arm64 真机，不打包它们。
+      "filter": {
+        "excludes": ["**/armeabi-v7a/*.so", "**/x86_64/*.so"]
+      }
     }
   },
   "buildOptionSet": [

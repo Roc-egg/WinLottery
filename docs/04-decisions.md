@@ -393,7 +393,7 @@
 
 ## ADR-041：鸿蒙版经 CPF-KMP-CMP 社区工具链单独构建，首版不含图片识别
 
-- 状态：已采用，2026-12-07；新增第五个平台，Android、iOS、Windows 与 macOS 的依赖、产物和行为不变（Lucide 图标改为仓库内路径数据，绘制结果相同）。
+- 状态：已采用，2026-12-07；新增第五个平台，Android、iOS、Windows 与 macOS 的依赖、产物和行为不变（Lucide 图标改为仓库内路径数据，绘制结果相同）。拍照、导入图片与本地识别已由 ADR-042 接入，下文“首版范围”中的相应限制不再适用。
 - 背景：官方 Kotlin 与 Compose Multiplatform 没有 HarmonyOS 目标。社区 CPF-KMP-CMP（gitcode.com/CPF-KMP-CMP）提供分叉的 Kotlin 编译器（`ohosArm64`/`ohosX64` 目标）、Compose ArkUI 宿主和一批重新发布的库。与项目对齐的是 2026-11-28 发布的 KMP `2.4.21-0.1.0` 与 CMP `1.12.0-0.1.0`，社区标注为 Canary，不建议正式上线；同一仓库里的 `2.4.21-0.2.0-0x`、`1.12.2-0.2.0-0x` 是未发布的开发构建，不采用。
 - 决策：
   - 构建隔离：Gradle 属性 `winLottery.ohos=true` 打开鸿蒙构建。此时 `settings.gradle.kts` 加入社区 Maven 仓库，并按 `gradle/ohos-versions.properties` 覆盖版本目录中的 Kotlin、Compose、material3、lifecycle、协程、序列化、datetime、Ktor、okio、sqlite 与 Room 运行时版本；只包含五个共享模块，不包含 Android 与桌面宿主。默认构建不访问社区仓库，四个已发布平台继续使用官方工具链。社区仓库同时代理 Maven Central，因此只允许从它解析带社区后缀（`-x.y.z` 或 `-x.y.z-nn`）的版本，其余依赖仍走官方仓库。
@@ -404,6 +404,24 @@
 - 验证：默认构建 `spotlessCheck jvmTest testAndroidHostTest` 与 iOS Simulator、Android、桌面编译通过。鸿蒙 debug 与 release 动态库均可链接（release 优化链接约 3 分钟、无内存问题），HAP 分别约 80 MB 与 60 MB。HUAWEI Mate 80（API 26）上安装签名包：启动、中文与图标绘制、模糊效果、经 HTTPS 拉取官网 50 期大乐透历史、杀进程重启后从数据库读取、返回键、导入图片的不可用提示、记录页均正常；release 包覆盖安装 debug 包后数据保留。手动录入后查询开奖并保存票据的完整流程、AI 请求、横屏与深色模式尚未在真机上逐项验收。
 - 原因：社区工具链是目前唯一能让共享 Kotlin 与 Compose 代码运行在鸿蒙上的路线，但它是 Canary 且分叉了编译器，不能让四个已发布平台随它变动。开关隔离让鸿蒙构建可以随社区版本更新，同时默认构建保持可复现。
 - 影响：鸿蒙构建依赖社区仓库与 OHPM 包 `@cpf-kmp-cmp/compose` 的可用性；升级社区版本时同步修改 `gradle/ohos-versions.properties` 与 `harmonyApp/entry/oh-package.json5`，并重新在真机上冒烟。以后接入识别需要单独 ADR：OHOS NDK 编译的 ONNX Runtime、系统图片选择器与相机，并按 ADR-040 的票样对比要求验收。
+
+## ADR-042：鸿蒙接入系统相机、系统选图与本地 PP-OCR
+
+- 状态：已采用，2026-12-07；补全 ADR-041 首版缺少的识别链路，其余平台不变。
+- 背景：鸿蒙没有官方 ONNX Runtime 包，微软 GitHub 仓库仍为 404，无法按官方源码为 OHOS 编译。可选的是 OHPM 上 OpenHarmony 三方库组织发布的 `@ohos/onnxruntime`、系统自带的 MindSpore Lite（需把模型转换为 .ms）和系统 OCR（另一套引擎，违背 ADR-028）。用户选择第一种，以便沿用五个平台相同的 ONNX 模型与 ORT CPU 推理。
+- 决策：
+  - 推理：依赖 `@ohos/onnxruntime` 1.0.0（ONNX Runtime 1.23.2，MIT，连带 `@ohos/aki` 1.3.3，Apache-2.0）。Kotlin 在首次识别时 `dlopen` 其中的 `liblibrary.so`，用 `dlsym` 取 `OrtGetApiBase` 后按 C API 23 调用；C API 头文件取自 Maven Central 微软发布的 `onnxruntime-android:1.23.2` AAR（SHA-1 与中央仓库一致），随仓库保存。`harmonyApp/entry/oh-package-lock.json5` 改为提交，固定两个包的 sha512 完整性哈希。会话参数与 Android 相同：算子内 4 线程、关闭内存模式缓存、启用 CPU arena。文字识别输出逐时间步取最大值放在 cinterop 内联、按 `-O2` 编译的 C 函数中完成，Debug 包单张票从 77 s 降到 12 s，结果不变。
+  - 模型：`:shared:publish*BinariesToHarmonyApp` 把三个模型与字典复制到 `harmonyApp/entry/src/main/resources/rawfile/ppocr/`（不提交），随 HAP 打包；运行时经 NAPI 传入的 `NativeResourceManager` 读取，按 `PpOcrResourceLocks` 核对字节数与 SHA-256 后从内存创建会话。
+  - 采集：NAPI 胶水提供线程安全的请求通道，Kotlin 发起 `takePhoto` / `pickImage`，ArkTS 调用系统相机（`cameraPicker`，照片直接写入沙箱、不进图库）或系统图片选择器（`PhotoViewPicker`）。两者都不需要应用申请权限。系统写入的原始文件随即转正、缩放、重新编码后删除。
+  - 编解码与 Android 对齐：私有副本按 Android 的规则生成（2 的幂采样到最长边不超过 2048、按 EXIF 转正、JPEG 质量 95、去掉元数据），解码与编码都用 skiko 里的 Skia（与 Android `BitmapFactory` / `Bitmap.compress` 同为 Skia + libjpeg-turbo）。系统 JPEG 编码器在质量 95 时部分量化系数比 libjpeg 粗一倍，曾让临界票面少识别一注；HEIF 等 Skia 不能解码的格式由图片 NDK 解码，再交给 Skia 编码。质量检查的亮度样本按 Android 先采样再双线性缩小；系统 `OH_PixelmapNative_Scale` 不平滑，曾让两张真实票被误判为不合格。
+  - 验收：Debug 包在缓存目录 `WinLotteryOcrAcceptance/` 中放有样本时，按生产导图参数逐张跑质量检查、识别与解析，把只含结构计数和耗时的匿名报告写入 `WinLotteryOcrAcceptance-report.txt`，跑完删除样本；Release 包不启用。样本用 `hdc file send -b roc.win.lottery` 推送。
+- 评估（HUAWEI Mate 80，API 26）：
+  - 64 张票样：质量检查拒绝 48 张、进入识别 16 张，可确认字段 155、可确认投注行 72、数字字符 2,385；ADR-040 的 Android 真机结果为 48、16、155、72、2,387。13 张真实票全部可直接确认，注数逐张正确。
+  - 带 EXIF 方向 6 的旋转票图与 HEIC 票图各一张，均可直接确认 5 注。
+  - Release 包每张真实票中位数 5.3 s（10 注票 14.7 s），其中文字识别单次推理约 52–73 ms、整页检测约 0.7 s；Debug 包约 12–16 s。
+  - 界面上“拍照”能打开系统相机，“导入图片”能打开系统图库选择器，取消后都回到首页、临时目录清空。实际拍票与选图仍须在真机上由用户操作确认。
+- 原因：沿用同一 ONNX 模型、同一推理引擎和与 Android 相同的 Skia 编解码，鸿蒙的识别结果才能与其他平台对照，并沿用现有票样基线；系统相机与选图器免去权限申请和自建相机界面。
+- 影响：HAP 增加约 32 MB 的 `liblibrary.so` 与 17 MB 模型；`@ohos/onnxruntime` 是第三方预编译二进制，不是微软签名，升级时须重新核对版本、哈希并重跑 64 张票样。鸿蒙暂无 Android、iOS 那样带取景框的自建相机界面。
 
 ## 当前冻结状态
 
