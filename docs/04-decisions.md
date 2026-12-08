@@ -393,7 +393,7 @@
 
 ## ADR-041：鸿蒙版经 CPF-KMP-CMP 社区工具链单独构建，首版不含图片识别
 
-- 状态：已采用，2026-12-07；新增第五个平台，Android、iOS、Windows 与 macOS 的依赖、产物和行为不变（Lucide 图标改为仓库内路径数据，绘制结果相同）。拍照、导入图片与本地识别已由 ADR-042 接入，下文“首版范围”中的相应限制不再适用。
+- 状态：已采用，2026-12-07；新增第五个平台，Android、iOS、Windows 与 macOS 的依赖、产物和行为不变（Lucide 图标改为仓库内路径数据，绘制结果相同）。拍照、导入图片与本地识别已由 ADR-042 接入，下文“首版范围”中的相应限制不再适用。2026-12-08 起宿主窗口改为沉浸布局（对应 Android 的边到边），界面延伸到状态栏和底部导航条下方，由共享界面按 WindowInsets 避让；状态栏背景透明、文字颜色随应用深浅色切换，“应用内深浅色同步状态栏”的限制同样不再适用。底部手势导航条由系统按背后内容取色，鸿蒙没有设置接口。
 - 背景：官方 Kotlin 与 Compose Multiplatform 没有 HarmonyOS 目标。社区 CPF-KMP-CMP（gitcode.com/CPF-KMP-CMP）提供分叉的 Kotlin 编译器（`ohosArm64`/`ohosX64` 目标）、Compose ArkUI 宿主和一批重新发布的库。与项目对齐的是 2026-11-28 发布的 KMP `2.4.21-0.1.0` 与 CMP `1.12.0-0.1.0`，社区标注为 Canary，不建议正式上线；同一仓库里的 `2.4.21-0.2.0-0x`、`1.12.2-0.2.0-0x` 是未发布的开发构建，不采用。
 - 决策：
   - 构建隔离：Gradle 属性 `winLottery.ohos=true` 打开鸿蒙构建。此时 `settings.gradle.kts` 加入社区 Maven 仓库，并按 `gradle/ohos-versions.properties` 覆盖版本目录中的 Kotlin、Compose、material3、lifecycle、协程、序列化、datetime、Ktor、okio、sqlite 与 Room 运行时版本；只包含五个共享模块，不包含 Android 与桌面宿主。默认构建不访问社区仓库，四个已发布平台继续使用官方工具链。社区仓库同时代理 Maven Central，因此只允许从它解析带社区后缀（`-x.y.z` 或 `-x.y.z-nn`）的版本，其余依赖仍走官方仓库。
