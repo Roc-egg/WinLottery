@@ -18,7 +18,8 @@
 namespace {
 
 constexpr size_t kDirectoryArgumentCount = 3;
-constexpr size_t kControllerArgumentCount = kDirectoryArgumentCount + 1;
+// 目录之后依次是资源管理器和安装包版本名。
+constexpr size_t kControllerArgumentCount = kDirectoryArgumentCount + 2;
 
 // ArkTS 注册的系统能力处理函数；Kotlin 可在任意线程经它投递请求。
 napi_threadsafe_function g_platformBridge = nullptr;
@@ -142,7 +143,7 @@ napi_value CreateMainController(napi_env env, napi_callback_info info) {
     napi_value args[kControllerArgumentCount] = {nullptr};
     if (napi_get_cb_info(env, info, &argc, args, nullptr, nullptr) != napi_ok || argc != kControllerArgumentCount) {
         napi_throw_type_error(env, nullptr,
-                              "MainArkUIViewController 需要 filesDir、cacheDir、databaseDir 和 resourceManager 四个参数");
+                              "MainArkUIViewController 需要 filesDir、cacheDir、databaseDir、resourceManager 和 versionName 五个参数");
         return nullptr;
     }
     std::string directories[kDirectoryArgumentCount];
@@ -157,9 +158,15 @@ napi_value CreateMainController(napi_env env, napi_callback_info info) {
     if (resourceManager == nullptr) {
         OH_LOG_ERROR(LOG_APP, "native resource manager unavailable");
     }
+    // 版本名用于检查更新；读取失败时传空串，Kotlin 不检查更新。
+    std::string versionName;
+    if (!ReadString(env, args[4], versionName)) {
+        versionName.clear();
+    }
     OH_LOG_INFO(LOG_APP, "create main controller");
     return reinterpret_cast<napi_value>(MainArkUIViewController(env, directories[0].c_str(), directories[1].c_str(),
-                                                                directories[2].c_str(), resourceManager));
+                                                                directories[2].c_str(), resourceManager,
+                                                                versionName.c_str()));
 }
 
 }  // namespace

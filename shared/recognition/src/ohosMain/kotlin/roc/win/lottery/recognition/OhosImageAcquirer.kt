@@ -35,6 +35,9 @@ object OhosPlatformActions {
 
     /** 用系统相机拍一张照片，保存到参数指定的文件。 */
     const val TAKE_PHOTO = "takePhoto"
+
+    /** 用系统默认浏览器打开参数指定的 https 地址。 */
+    const val OPEN_URL = "openUrl"
 }
 
 /**

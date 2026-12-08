@@ -1,12 +1,13 @@
 import { ArkUIViewController } from "@cpf-kmp-cmp/compose/src/main/cpp/types/libcompose_arkui_utils";
 import { resourceManager } from "@kit.LocalizationKit";
 
-/** 创建承载共享 Compose 界面的控制器；资源管理器用于读取随包的识别模型。 */
+/** 创建承载共享 Compose 界面的控制器；资源管理器用于读取随包的识别模型，版本名用于检查更新。 */
 export const MainArkUIViewController: (
   filesDir: string,
   cacheDir: string,
   databaseDir: string,
-  resourceManager: resourceManager.ResourceManager
+  resourceManager: resourceManager.ResourceManager,
+  versionName: string
 ) => ArkUIViewController;
 
 /** 注册 Kotlin 请求系统能力的处理函数：handler(requestId, action, argument)。 */

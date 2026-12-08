@@ -170,6 +170,7 @@ class AppUpdateCoordinatorTest {
                     AppDistribution.MACOS_ARM64 to "WinLottery-v1.3.9-macos-arm64.dmg",
                     AppDistribution.WINDOWS_X64 to "WinLottery-v1.3.9-windows-x64.msi",
                     AppDistribution.IOS to null,
+                    AppDistribution.HARMONYOS to null,
                     AppDistribution.OTHER to null,
                 )
             expected.forEach { (distribution, installer) ->

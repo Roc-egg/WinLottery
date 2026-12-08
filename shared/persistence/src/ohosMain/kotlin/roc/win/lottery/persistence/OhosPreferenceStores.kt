@@ -95,6 +95,47 @@ internal class OhosAiConnectionStore(
     }
 }
 
+/** 在鸿蒙应用私有文件目录中创建版本更新偏好仓库。 */
+fun createOhosAppUpdateStore(filesDirectory: String): AppUpdateStore =
+    OhosAppUpdateStore(filesDirectory.toPath() / APP_UPDATE_FILE_NAME)
+
+/**
+ * 鸿蒙本机版本更新偏好仓库，使用 `键=值` 文本文件并以原子替换写入；应用不声明备份扩展。
+ *
+ * @property file 偏好文件位置。
+ */
+internal class OhosAppUpdateStore(
+    private val file: Path,
+) : AppUpdateStore {
+    override fun load(): AppUpdatePreferences {
+        val values =
+            runCatching { readTextOrNull(file) }
+                .getOrNull()
+                ?.lineSequence()
+                ?.mapNotNull { line ->
+                    val separator = line.indexOf('=')
+                    if (separator <= 0) null else line.substring(0, separator) to line.substring(separator + 1)
+                }?.toMap()
+                ?: return AppUpdatePreferences()
+        return AppUpdatePreferences(
+            autoCheckEnabled = values[AUTO_CHECK_KEY] != false.toString(),
+            lastCheckedAtEpochMillis = values[LAST_CHECKED_KEY]?.toLongOrNull(),
+            skippedVersion = values[SKIPPED_VERSION_KEY]?.takeIf { it.isNotBlank() },
+        )
+    }
+
+    override suspend fun save(preferences: AppUpdatePreferences) {
+        val lines =
+            buildList {
+                add("$AUTO_CHECK_KEY=${preferences.autoCheckEnabled}")
+                preferences.lastCheckedAtEpochMillis?.let { add("$LAST_CHECKED_KEY=$it") }
+                // 版本号来自 GitHub 发布标签，去掉换行以免破坏键值格式。
+                preferences.skippedVersion?.let { add("$SKIPPED_VERSION_KEY=${it.filterNot(Char::isISOControl)}") }
+            }
+        withContext(Dispatchers.IO) { writeTextAtomically(file, lines.joinToString("\n")) }
+    }
+}
+
 /** 读取 UTF-8 文本；文件不存在时返回 `null`。 */
 private fun readTextOrNull(file: Path): String? =
     if (FileSystem.SYSTEM.exists(file)) FileSystem.SYSTEM.read(file) { readUtf8() } else null
@@ -131,3 +172,15 @@ private const val AI_CONNECTION_KEY_ALIAS = "roc.win.lottery.ai-connection.v1"
 
 /** 加密 AI 连接配置时绑定用途的附加认证数据。 */
 private const val AI_CONNECTION_ASSOCIATED_DATA = "WinLottery AI connection v1"
+
+/** 版本更新偏好文件名。 */
+private const val APP_UPDATE_FILE_NAME = "app-update.properties"
+
+/** 自动检查开关键名。 */
+private const val AUTO_CHECK_KEY = "autoCheck"
+
+/** 最近成功检查时间键名。 */
+private const val LAST_CHECKED_KEY = "lastCheckedAt"
+
+/** 跳过的版本号键名。 */
+private const val SKIPPED_VERSION_KEY = "skippedVersion"

@@ -1,4 +1,4 @@
-import { common } from '@kit.AbilityKit';
+import { common, Want } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { camera, cameraPicker } from '@kit.CameraKit';
 import { fileIo, fileUri } from '@kit.CoreFileKit';
@@ -12,6 +12,7 @@ const TAG = 'WinLottery';
 /** 与 Kotlin OhosPlatformActions 一致的操作名。 */
 const PICK_IMAGE = 'pickImage';
 const TAKE_PHOTO = 'takePhoto';
+const OPEN_URL = 'openUrl';
 
 const SUCCESS = 'success';
 const CANCELLED = 'cancelled';
@@ -21,7 +22,7 @@ const FAILURE_PREFIX = 'failure:';
  * 注册 Kotlin 请求系统能力的处理函数。
  *
  * 系统图片选择器与系统相机都不需要应用申请权限；结果文件写到 Kotlin 指定的沙箱路径，
- * 转正、缩放与重新编码由 Kotlin 完成。
+ * 转正、缩放与重新编码由 Kotlin 完成。打开链接只交给系统默认浏览器。
  */
 export function registerPlatformBridge(context: common.UIAbilityContext): void {
   nativeApi.registerPlatformBridge((requestId: number, action: string, argument: string) => {
@@ -34,12 +35,16 @@ export function registerPlatformBridge(context: common.UIAbilityContext): void {
   });
 }
 
-async function handleRequest(context: common.UIAbilityContext, action: string, destination: string): Promise<string> {
+/** 按操作名分发请求；argument 为沙箱路径或网页地址。 */
+async function handleRequest(context: common.UIAbilityContext, action: string, argument: string): Promise<string> {
   if (action === PICK_IMAGE) {
-    return pickImage(destination);
+    return pickImage(argument);
   }
   if (action === TAKE_PHOTO) {
-    return takePhoto(context, destination);
+    return takePhoto(context, argument);
+  }
+  if (action === OPEN_URL) {
+    return openUrl(context, argument);
   }
   return FAILURE_PREFIX + '不支持的系统操作';
 }
@@ -77,6 +82,26 @@ async function takePhoto(context: common.UIAbilityContext, destination: string):
   return SUCCESS;
 }
 
+/** 用系统默认浏览器打开 https 地址；只匹配声明了浏览能力的应用，不弹出其他应用。 */
+async function openUrl(context: common.UIAbilityContext, url: string): Promise<string> {
+  if (!url.startsWith('https://')) {
+    return FAILURE_PREFIX + '只能打开 https 地址';
+  }
+  const want: Want = {
+    action: 'ohos.want.action.viewData',
+    entities: ['entity.system.browsable'],
+    uri: url
+  };
+  await context.startAbility(want);
+  return SUCCESS;
+}
+
 function failureMessage(action: string): string {
-  return action === TAKE_PHOTO ? '无法打开系统相机' : '无法读取所选图片';
+  if (action === TAKE_PHOTO) {
+    return '无法打开系统相机';
+  }
+  if (action === OPEN_URL) {
+    return '无法打开浏览器';
+  }
+  return '无法读取所选图片';
 }

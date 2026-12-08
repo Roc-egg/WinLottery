@@ -37,6 +37,9 @@ enum class AppDistribution(
     /** Windows x64 MSI。 */
     WINDOWS_X64("-windows-x64.msi"),
 
+    /** 鸿蒙未签名 HAP，需要用户用自己的华为账号签名后安装，因此打开发布页阅读安装说明。 */
+    HARMONYOS(null),
+
     /** 没有对应安装包的其他平台，例如 Intel Mac 或 Linux。 */
     OTHER(null),
 }

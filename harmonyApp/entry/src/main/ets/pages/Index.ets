@@ -1,11 +1,21 @@
 import { ArkUIViewController, Compose } from '@cpf-kmp-cmp/compose';
-import { common } from '@kit.AbilityKit';
+import { bundleManager, common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import nativeApi from 'libentry.so';
 import { registerPlatformBridge } from '../platform/PlatformBridge';
 
 const DOMAIN = 0x0000;
 const TAG = 'WinLottery';
+
+/** 读取当前安装包的版本名；读取失败时返回空串，应用不检查更新。 */
+function installedVersionName(): string {
+  try {
+    return bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
+  } catch (e) {
+    hilog.error(DOMAIN, TAG, 'Failed to read version name: %{public}s', JSON.stringify(e));
+    return '';
+  }
+}
 
 @Entry
 @Component
@@ -21,7 +31,7 @@ struct Index {
       const context = getContext(this) as common.UIAbilityContext;
       registerPlatformBridge(context);
       this.controller = nativeApi.MainArkUIViewController(
-        context.filesDir, context.cacheDir, context.databaseDir, context.resourceManager);
+        context.filesDir, context.cacheDir, context.databaseDir, context.resourceManager, installedVersionName());
       if (!this.controller) {
         this.errorMessage = '界面初始化失败';
       }

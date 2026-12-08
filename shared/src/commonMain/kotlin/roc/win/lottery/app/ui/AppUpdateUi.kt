@@ -218,11 +218,12 @@ private fun AppUpdateInfo.installHint(): String {
             AppDistribution.ANDROID -> "将用浏览器下载 APK 安装包$size，下载完成后打开即可覆盖安装。"
             AppDistribution.MACOS_ARM64 -> "将用浏览器下载 DMG 安装包$size，打开后把应用拖入“应用程序”文件夹替换旧版。"
             AppDistribution.WINDOWS_X64 -> "将用浏览器下载 MSI 安装包$size，运行后覆盖安装旧版。"
-            AppDistribution.IOS, AppDistribution.OTHER -> "将用浏览器下载安装包$size。"
+            AppDistribution.IOS, AppDistribution.HARMONYOS, AppDistribution.OTHER -> "将用浏览器下载安装包$size。"
         }
     } else {
         when (distribution) {
             AppDistribution.IOS -> "将打开 GitHub 发布页。iOS 安装包未签名，需要用自己的证书重新签名后安装。"
+            AppDistribution.HARMONYOS -> "将打开 GitHub 发布页。鸿蒙安装包未签名，需要用自己的华为账号签名后安装。"
             else -> "将打开 GitHub 发布页，请按说明下载适合本机的安装包。"
         }
     }
