@@ -11,9 +11,13 @@ import okio.Path.Companion.toPath
 fun createOhosAppearanceStore(filesDirectory: String): AppearanceStore =
     OhosAppearanceStore(filesDirectory.toPath() / APPEARANCE_FILE_NAME)
 
-/** 在鸿蒙应用私有文件目录中创建 AI 连接配置仓库。 */
+/** 在鸿蒙应用私有文件目录中创建用通用密钥库加密的 AI 连接配置仓库。 */
 fun createOhosAiConnectionStore(filesDirectory: String): AiConnectionStore =
-    OhosAiConnectionStore(filesDirectory.toPath() / AI_CONNECTION_FILE_NAME)
+    OhosAiConnectionStore(
+        file = filesDirectory.toPath() / AI_CONNECTION_FILE_NAME,
+        legacyFile = filesDirectory.toPath() / LEGACY_AI_CONNECTION_FILE_NAME,
+        cipher = OhosHuksCipher(AI_CONNECTION_KEY_ALIAS, AI_CONNECTION_ASSOCIATED_DATA.encodeToByteArray()),
+    )
 
 /**
  * 鸿蒙本机外观偏好仓库，文件只保存一个主题编码。
@@ -34,35 +38,60 @@ internal class OhosAppearanceStore(
 /**
  * 鸿蒙本机 AI 连接配置仓库。
  *
- * 目前只保存服务商、接口格式、Base URL 和模型，密钥只在本次运行有效；接入鸿蒙关键资产存储前不落盘保存密钥。
- * 文件位于应用沙箱，其他应用无法读取。
+ * 整份配置（含密钥）用通用密钥库中不可导出的 AES-256-GCM 密钥加密后写入应用沙箱，与 Android Keystore 的做法一致；
+ * 应用不声明备份扩展，卸载时密钥随之删除，换机或清除数据后无法解密。
+ * 早期版本只把不含密钥的配置明文写入 [legacyFile]，读取时沿用，下次保存时改写为密文并删除旧文件。
  *
- * @property file 配置文件位置。
+ * @property file 密文配置文件位置。
+ * @property legacyFile 早期版本的明文配置文件位置。
+ * @property cipher 加解密实现。
  */
 internal class OhosAiConnectionStore(
     private val file: Path,
+    private val legacyFile: Path,
+    private val cipher: OhosHuksCipher,
 ) : AiConnectionStore {
-    override val savesApiKey: Boolean = false
+    override val savesApiKey: Boolean = true
 
     override suspend fun load(): SavedAiConnection? =
         withContext(Dispatchers.IO) {
-            val text = runCatching { readTextOrNull(file) }.getOrNull() ?: return@withContext null
-            val connection = runCatching { decodeSavedAiConnection(text) }.getOrNull()
-            if (connection == null) runCatching { FileSystem.SYSTEM.delete(file) }
+            if (FileSystem.SYSTEM.exists(file)) {
+                val connection =
+                    runCatching {
+                        val sealed = FileSystem.SYSTEM.read(file) { readByteArray() }
+                        decodeSavedAiConnection(cipher.decrypt(sealed).decodeToString())
+                    }.getOrNull()
+                // 密钥被系统重置或数据损坏时无法解密，丢弃旧内容，让用户重新填写。
+                if (connection == null) clearBlocking()
+                return@withContext connection
+            }
+            val legacy = runCatching { readTextOrNull(legacyFile) }.getOrNull() ?: return@withContext null
+            val connection = runCatching { decodeSavedAiConnection(legacy) }.getOrNull()
+            if (connection == null) runCatching { FileSystem.SYSTEM.delete(legacyFile) }
             connection?.copy(apiKey = "")
         }
 
     override suspend fun save(connection: SavedAiConnection) {
-        val withoutKey = connection.copy(apiKey = "")
-        if (withoutKey.isEmpty) {
+        if (connection.isEmpty) {
             clear()
             return
         }
-        withContext(Dispatchers.IO) { writeTextAtomically(file, withoutKey.encode()) }
+        withContext(Dispatchers.IO) {
+            val sealed = cipher.encrypt(connection.encode().encodeToByteArray())
+            writeBytesAtomically(file, sealed)
+            FileSystem.SYSTEM.delete(legacyFile)
+        }
     }
 
     override suspend fun clear() {
-        withContext(Dispatchers.IO) { FileSystem.SYSTEM.delete(file) }
+        withContext(Dispatchers.IO) { clearBlocking() }
+    }
+
+    /** 删除密文、旧明文文件和对应密钥。 */
+    private fun clearBlocking() {
+        runCatching { FileSystem.SYSTEM.delete(file) }
+        runCatching { FileSystem.SYSTEM.delete(legacyFile) }
+        runCatching { cipher.deleteKey() }
     }
 }
 
@@ -74,16 +103,31 @@ private fun readTextOrNull(file: Path): String? =
 private fun writeTextAtomically(
     file: Path,
     text: String,
+) = writeBytesAtomically(file, text.encodeToByteArray())
+
+/** 先写临时文件再原子替换，避免写入中断留下半截内容。 */
+private fun writeBytesAtomically(
+    file: Path,
+    bytes: ByteArray,
 ) {
     val directory = checkNotNull(file.parent) { "偏好文件缺少目录" }
     FileSystem.SYSTEM.createDirectories(directory)
     val temporary = directory / "${file.name}.tmp"
-    FileSystem.SYSTEM.write(temporary) { writeUtf8(text) }
+    FileSystem.SYSTEM.write(temporary) { write(bytes) }
     FileSystem.SYSTEM.atomicMove(temporary, file)
 }
 
 /** 外观偏好文件名。 */
 private const val APPEARANCE_FILE_NAME = "appearance.txt"
 
-/** AI 连接配置文件名。 */
-private const val AI_CONNECTION_FILE_NAME = "ai-connection.json"
+/** 加密后的 AI 连接配置文件名。 */
+private const val AI_CONNECTION_FILE_NAME = "ai-connection.sealed"
+
+/** 早期版本不含密钥的明文 AI 连接配置文件名。 */
+private const val LEGACY_AI_CONNECTION_FILE_NAME = "ai-connection.json"
+
+/** 加密 AI 连接配置的通用密钥库密钥别名。 */
+private const val AI_CONNECTION_KEY_ALIAS = "roc.win.lottery.ai-connection.v1"
+
+/** 加密 AI 连接配置时绑定用途的附加认证数据。 */
+private const val AI_CONNECTION_ASSOCIATED_DATA = "WinLottery AI connection v1"
