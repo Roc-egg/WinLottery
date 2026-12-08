@@ -62,7 +62,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | 历史走势 | 大乐透前后区、双色球红蓝球；官方最新期向前 `50 / 80 / 120 / 300 / 500` 期及遗漏统计 |
 | 数学研究 | 固定频次遗漏策略、下一期候选、450 期样本外前推回测、精确随机基线与责任说明 |
 | 桌面客户端 | Windows/macOS 系统导图、本地 PP-OCR、人工校正、官网查询、Room 与逻辑包交换 |
-| 工程交付 | KMP 独立宿主与 `:shared` 架构、CI、R8 Release、签名 APK、未签名真机 IPA、DMG、MSI 和跨平台回归 |
+| 工程交付 | KMP 独立宿主与 `:shared` 架构、CI、R8 Release、签名 APK、未签名真机 IPA、DMG、MSI、鸿蒙未签名 HAP 和跨平台回归 |
 
 ## 支持范围
 
@@ -73,7 +73,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | 单式、多注单式、复式（含套餐票，大乐透和双色球）、倍数、大乐透追加 | 胆拖、快乐8 复式及未知票型 |
 | Android、iOS、Windows 与 macOS 个人自用 | 应用市场公开分发、完整真机矩阵和商用数据授权 |
 | 四平台系统选图、共享本地 OCR、人工确认、官网查询与 Room | 桌面摄像头、真实票准确率承诺、目标平台裁剪及完整签名/公证 |
-| 鸿蒙手机实验版（arm64，API 17+）：系统相机拍照、系统选图、本地 OCR、官网查询与大乐透公告核对、走势、记录与导出导入、选号、AI（密钥加密保存）与更新检查 | 鸿蒙应用市场分发；GitHub 发布页暂不提供鸿蒙安装包 |
+| 鸿蒙手机实验版（arm64，API 17+）：系统相机拍照、系统选图、本地 OCR、官网查询与大乐透公告核对、走势、记录与导出导入、选号、AI（密钥加密保存）与更新检查 | 鸿蒙应用市场分发；已签名、可直接安装的鸿蒙安装包 |
 
 自动识别结果始终需要用户确认。只要从官网取得该期开奖号码，应用就直接给出中奖或未中奖结论，奖金未公布时显示待官方确认；期号、开奖号码或规则状态无法确定时，应用不会输出确定的“未中奖”结论。
 
@@ -155,7 +155,18 @@ iOS 首次构建前先在仓库根目录运行 `python3 -I tools/ios/fetch_onnxr
 
 然后用 DevEco Studio 打开 `harmonyApp`，在 Project Structure → Signing Configs 中勾选 Support HarmonyOS 与自动签名，连接设备后运行。签名配置会写入 `harmonyApp/build-profile.json5`，含本机路径和加密口令，不要提交。目前只构建真机 `arm64-v8a`。拍照用系统相机、导入用系统图库选择器，本地识别使用 `@ohos/onnxruntime`（ONNX Runtime 1.23.2）与其他平台相同的 PP-OCR 模型（ADR-042）。票据导出导入用系统文件选择器，AI 密钥用通用密钥库加密保存，大乐透官方 PDF 公告用 PDF Kit 交叉核对（需 API 23 及以上），版本更新提示打开 GitHub 发布页（ADR-043）。
 
+GitHub 构建机没有鸿蒙 SDK，鸿蒙发布包在本机构建后补传到对应 Release（ADR-044）：
+
+```bash
+# 提交须已推送到 origin/main；在临时工作树中构建，本机签名配置不会进入产物
+tools/harmony/package-unsigned-hap.sh v1.3.13 v1.3.13
+```
+
+产物在 `build/harmony-release/<标签>/`：未签名 HAP、许可证声明包、`RELEASE-METADATA-harmonyos.txt` 和 `SHA256SUMS-harmonyos.txt`，上传时不覆盖 Release 已有附件。
+
 `v1.3.1` 起，GitHub Release 同时发布 Android `arm64-v8a` 签名 APK、iOS `iphoneos arm64` 未签名 IPA、macOS Apple Silicon 未签名 DMG 和 Windows x64 未签名 MSI，并附统一 SHA-256 清单。未签名 IPA 不能直接安装，使用者必须自行准备有效证书和描述文件完成重新签名；桌面发布包尚未完成 Developer ID、公证或 Authenticode 签名，系统可能要求手动确认来源。
+
+`v1.3.12` 起另附鸿蒙 `arm64-v8a` 未签名 HAP（实验版），由维护者本机构建后补传，可能晚于其他安装包出现，校验和见单独的 `SHA256SUMS-harmonyos.txt`。鸿蒙手机只安装带有效签名的应用，使用者必须用自己的华为账号签名后安装，例如用 DevEco Studio 为包名 `roc.win.lottery` 生成调试证书和 Profile，再用 SDK 自带的 `hap-sign-tool` 签名、`hdc install` 安装；他人账号能否沿用这个包名尚未验证。第三方侧载工具的安全性与兼容性需由使用者自行判断。
 
 ## 项目文档
 
