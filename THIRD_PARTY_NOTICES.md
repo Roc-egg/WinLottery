@@ -39,11 +39,20 @@
 
 **修改说明**：该库没有鸿蒙构件，仓库改为只保留用到的图标，把原库生成的 ImageVector 构建代码还原为 SVG 路径字符串；视口、描边宽度、端点、拐角、斜接上限与填充均与原库一致，逐个图标核对过路径节点（ADR-041）。
 
-## CPF-KMP-CMP 鸿蒙构建组件
+## 鸿蒙安装包附带的组件
 
-仅鸿蒙安装包（`-PwinLottery.ohos=true` 构建、`harmonyApp` 打包）包含以下社区组件，Android、iOS、Windows 与 macOS 安装包不包含：
+仅鸿蒙安装包（`-PwinLottery.ohos=true` 构建、`harmonyApp` 打包）包含以下组件，Android、iOS、Windows 与 macOS 安装包不包含。版本按 `1.3.12` 鸿蒙安装包中的二进制逐项核对（ADR-044）：
 
-- Kotlin/Native、Compose Multiplatform、Skiko 及 kotlinx 系列库的 CPF-KMP-CMP 社区版（`-0.1.0` 后缀），以及 OHPM 包 `@cpf-kmp-cmp/compose`：Apache License 2.0，上游地址 https://gitcode.com/CPF-KMP-CMP
-- `io.ktor:ktor-client-curl` 社区版静态链接的 libcurl（curl License）、OpenSSL（Apache License 2.0）与 nghttp2（MIT License）
+| 组件 | 安装包中的位置 | 许可证 | 许可证正文 |
+|---|---|---|---|
+| CPF-KMP-CMP 社区版 Kotlin/Native、Compose Multiplatform、Skiko 与 kotlinx 系列库（`-0.1.0` 后缀），OHPM `@cpf-kmp-cmp/compose:1.12.0-0.1.0` | `libkn.so`、`libskikobridge.so`、ArkTS 代码 | Apache License 2.0（上游 https://gitcode.com/CPF-KMP-CMP ） | [licenses/CPF-KMP-CMP-Apache-2.0.txt](licenses/CPF-KMP-CMP-Apache-2.0.txt) |
+| libcurl 8.20.0，由社区版 `io.ktor:ktor-client-curl` 静态链接 | `libkn.so` | curl License | [licenses/curl.txt](licenses/curl.txt) |
+| OpenSSL 3.6.3，同上 | `libkn.so` | Apache License 2.0 | [licenses/OpenSSL-Apache-2.0.txt](licenses/OpenSSL-Apache-2.0.txt) |
+| nghttp2 1.69.0，同上 | `libkn.so` | MIT License | [licenses/nghttp2-MIT.txt](licenses/nghttp2-MIT.txt) |
+| OHPM `@ohos/aki:1.3.3` | `libaki_jsbind.so` | Apache License 2.0 | [licenses/aki-Apache-2.0.txt](licenses/aki-Apache-2.0.txt)（原包 NOTICE） |
+| ONNX Runtime 1.23.2（OHPM `@ohos/onnxruntime:1.0.0`） | `liblibrary.so` | MIT License，另附官方第三方声明 | [licenses/ONNX-Runtime-MIT.txt](licenses/ONNX-Runtime-MIT.txt)、[licenses/ONNX-Runtime-ThirdPartyNotices.txt](licenses/ONNX-Runtime-ThirdPartyNotices.txt) |
+| LLVM libc++（鸿蒙 NDK 随附） | `libc++_shared.so` | Apache License 2.0 with LLVM Exceptions，旧代码另有 NCSA/MIT | [licenses/LLVM-libcxx.txt](licenses/LLVM-libcxx.txt) |
 
-正式分发前必须把适用许可证正文和 ONNX Runtime 官方 `ThirdPartyNotices.txt` 纳入发布材料，并按目标平台核对最终二进制中的第三方组件。本文件不是完整的全项目依赖清单。
+- 来源：curl、nghttp2 与 OpenSSL 的正文取自各上游仓库对应版本标签（`curl-8_20_0`、`v1.69.0`、`openssl-3.6.3`）；aki 与社区 Compose 的正文取自 `harmonyApp` 安装的 OHPM 包；ONNX Runtime 第三方声明取自 PyPI 官方 `onnxruntime==1.23.2` wheel（`onnxruntime-1.23.2-cp312-cp312-macosx_13_0_arm64.whl`，SHA-256 `b8f029a6b98d3cf5be564d52802bb50a8489ab73409fa9db0bf583eabb7c2321`）中的 `onnxruntime/ThirdPartyNotices.txt`，其 `LICENSE` 与本仓库、鸿蒙 OHPM 包中的 MIT 正文逐字一致；libc++ 正文取自 HarmonyOS SDK 26.0.0.105 `openharmony/native/llvm/NOTICE` 中的 libc++ 段落。
+- 随附：GitHub Release 中的鸿蒙附件 `WinLottery-vX.Y.Z-harmonyos-notices.zip` 包含本项目 `LICENSE`、`NOTICE`、本文件与 `licenses/` 全部正文。
+- 边界：Skiko 内置的 Skia 及其依赖（如 ICU、libjpeg-turbo、libpng）同样存在于 iOS 与桌面安装包，许可证正文尚未逐项收录。本文件不是完整的全项目依赖清单。
