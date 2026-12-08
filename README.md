@@ -2,12 +2,12 @@
 
 <div align="center">
   <p><strong>基于 Kotlin Multiplatform 的纸质彩票识别与中奖测算工具</strong></p>
-  <p>Android、iOS、Windows 与 macOS 共享业务规则、数据访问、结构化存储和 Compose Multiplatform 界面。</p>
+  <p>Android、iOS、Windows、macOS 与 HarmonyOS（实验版）共享业务规则、数据访问、结构化存储和 Compose Multiplatform 界面。</p>
   <p>
     <img alt="当前版本" src="https://img.shields.io/badge/version-1.3.12-2f7d32">
     <img alt="项目状态" src="https://img.shields.io/badge/status-V1.4%20in%20progress-d97706">
     <img alt="技术架构" src="https://img.shields.io/badge/Kotlin-Multiplatform-7f52ff">
-    <img alt="目标平台" src="https://img.shields.io/badge/platform-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS-1565c0">
+    <img alt="目标平台" src="https://img.shields.io/badge/platform-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20HarmonyOS-1565c0">
     <a href="LICENSE"><img alt="许可协议" src="https://img.shields.io/badge/license-Apache%202.0-1565c0"></a>
   </p>
 </div>
@@ -23,7 +23,7 @@
 
 ## 项目总进度
 
-更新日期：2026-12-07。当前稳定版本为 `1.3.12 (17)`，识别模型权重改用半精度存放、Android 原生库改为压缩存放，Android 安装包由 62.8 MB 降到约 30.7 MB，识别结果不变；应用图标改为极光池水与立体锦鲤；`1.3.11 (16)` 把四个平台的应用图标换成“锦鲤戏珠”新图形；此前的 `1.3.10 (15)` 新增版本更新检查：启动时每 24 小时最多向 GitHub 读取一次最新发布版，发现新版本时提示并由系统浏览器下载安装包，可在“关于与隐私”中关闭自动检查或手动检查；行距很紧的票面按号码间空白切分，减少漏注；iOS 改用微软官方 NuGet 包中的 ONNX Runtime，修复上游 Swift 包仓库被移除后无法构建（`1.3.9` 因此未发布，内容并入 `1.3.10`）；`1.3.8 (13)` 把 AI 分析结果按彩种连同查询时间保存在本机，记录页直接显示每张票已开奖、中奖期数和税前奖金，大乐透开奖号码审核后即可比对中奖、奖金待公告后确认。各版本更新内容见 [docs/release-notes](docs/release-notes)。V1.4 已立项推进，V1.5 尚未开始。
+更新日期：2026-12-08。当前稳定版本为 `1.3.12 (17)`，识别模型权重改用半精度存放、Android 原生库改为压缩存放，Android 安装包由 62.8 MB 降到约 30.7 MB，识别结果不变；应用图标改为极光池水与立体锦鲤；同版本发布页另附 HarmonyOS 手机实验版未签名 HAP，功能与其他平台一致，需要用自己的华为账号签名后安装（ADR-041 至 ADR-044）；`1.3.11 (16)` 把四个平台的应用图标换成“锦鲤戏珠”新图形；此前的 `1.3.10 (15)` 新增版本更新检查：启动时每 24 小时最多向 GitHub 读取一次最新发布版，发现新版本时提示并由系统浏览器下载安装包，可在“关于与隐私”中关闭自动检查或手动检查；行距很紧的票面按号码间空白切分，减少漏注；iOS 改用微软官方 NuGet 包中的 ONNX Runtime，修复上游 Swift 包仓库被移除后无法构建（`1.3.9` 因此未发布，内容并入 `1.3.10`）；`1.3.8 (13)` 把 AI 分析结果按彩种连同查询时间保存在本机，记录页直接显示每张票已开奖、中奖期数和税前奖金，大乐透开奖号码审核后即可比对中奖、奖金待公告后确认。各版本更新内容见 [docs/release-notes](docs/release-notes)。V1.4 已立项推进，V1.5 尚未开始。
 
 | 状态 | 版本数量 | 当前范围 |
 |---|---:|---|
@@ -46,14 +46,14 @@
 
 ### 当前状态
 
-V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR-026）之上，由用户自行选择 AI 服务商并提供密钥，连接配置和密钥只加密保存在本机（ADR-031，桌面版密钥只在本次运行有效）；每次请求前展示实际发送范围并单独确认，模型输出使用严格结构协议且必须再次通过本地彩票规则校验。当前正在实现共享领域契约、稳定快照和失败关闭，不建设自有服务器；AI 密钥、发送快照和分析结果不写入 Room 数据库或导出包。
+V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR-026）之上，由用户自行选择 AI 服务商并提供密钥，连接配置和密钥只加密保存在本机（ADR-031；鸿蒙版用系统通用密钥库加密，见 ADR-043；桌面版密钥只在本次运行有效）；每次请求前展示实际发送范围并单独确认，模型输出使用严格结构协议且必须再次通过本地彩票规则校验。当前正在实现共享领域契约、稳定快照和失败关闭，不建设自有服务器；AI 密钥、发送快照和分析结果不写入 Room 数据库或导出包。
 
 ## 已完成能力
 
 | 能力域 | 已完成内容 |
 |---|---|
-| 票据输入 | Android/iOS 拍照；四平台系统选图、无图手动录入、原图对照和人工校正 |
-| 本地识别 | 四平台 PP-OCRv6 small ONNX 流水线、图片质量检查、共享保守票面解析和失败关闭 |
+| 票据输入 | Android/iOS 拍照、鸿蒙系统相机拍照；各平台系统选图、无图手动录入、原图对照和人工校正 |
+| 本地识别 | 五个平台共用 PP-OCRv6 small ONNX 流水线、图片质量检查、共享保守票面解析和失败关闭 |
 | 中奖测算 | 大乐透、双色球、快乐8（选一至选十单式）；单期与受控连续多期；多注单式、倍数和大乐透追加 |
 | 开奖证据 | 按精确期号查询、双官方数据面核对、历史官方 PDF 证据和内容冲突阻断 |
 | 记录管理 | Room 3 跨平台结构化存储、增删清空、二次查询和数据库显式迁移 |
@@ -62,6 +62,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | 历史走势 | 大乐透前后区、双色球红蓝球；官方最新期向前 `50 / 80 / 120 / 300 / 500` 期及遗漏统计 |
 | 数学研究 | 固定频次遗漏策略、下一期候选、450 期样本外前推回测、精确随机基线与责任说明 |
 | 桌面客户端 | Windows/macOS 系统导图、本地 PP-OCR、人工校正、官网查询、Room 与逻辑包交换 |
+| 鸿蒙客户端（实验） | 系统相机与图库、本地 PP-OCR（64 张票样的可确认字段与投注行和 Android 一致）、官网查询与大乐透公告核对、Room、导出导入、走势、选号、AI（密钥加密保存）与更新检查 |
 | 工程交付 | KMP 独立宿主与 `:shared` 架构、CI、R8 Release、签名 APK、未签名真机 IPA、DMG、MSI、鸿蒙未签名 HAP 和跨平台回归 |
 
 ## 支持范围
@@ -71,7 +72,7 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | 大乐透 `26014` 起、双色球 `2026014` 起、快乐8 `2024001` 起 | 更早历史规则 |
 | 1 至 20 期连续票，跨年度时按官网实际期号接续 | 超过 20 期 |
 | 单式、多注单式、复式（含套餐票，大乐透和双色球）、倍数、大乐透追加 | 胆拖、快乐8 复式及未知票型 |
-| Android、iOS、Windows 与 macOS 个人自用 | 应用市场公开分发、完整真机矩阵和商用数据授权 |
+| Android、iOS、Windows、macOS 与 HarmonyOS（实验版）个人自用 | 应用市场公开分发、完整真机矩阵和商用数据授权 |
 | 四平台系统选图、共享本地 OCR、人工确认、官网查询与 Room | 桌面摄像头、真实票准确率承诺、目标平台裁剪及完整签名/公证 |
 | 鸿蒙手机实验版（arm64，API 17+）：系统相机拍照、系统选图、本地 OCR、官网查询与大乐透公告核对、走势、记录与导出导入、选号、AI（密钥加密保存）与更新检查 | 鸿蒙应用市场分发；已签名、可直接安装的鸿蒙安装包 |
 
@@ -79,11 +80,11 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 
 ## 技术架构
 
-项目采用 JetBrains 当前共享 UI 项目结构。Android、iOS 与 Desktop 分别使用独立宿主，其中 Desktop 同时服务 Windows 和 macOS；共享 UI 和应用装配位于 `:shared`，业务模块保持单向依赖，领域层不依赖 Compose、网络、数据库或 OCR。
+项目采用 JetBrains 当前共享 UI 项目结构。Android、iOS、Desktop 与 HarmonyOS 分别使用独立宿主，其中 Desktop 同时服务 Windows 和 macOS；共享 UI 和应用装配位于 `:shared`，业务模块保持单向依赖，领域层不依赖 Compose、网络、数据库或 OCR。
 
 ```text
-:androidApp     :desktopApp      iosApp（Xcode）
-      └──────────────┼──────────────┘
+:androidApp  :desktopApp   iosApp (Xcode)   harmonyApp (DevEco)
+     └────────────┴──┬────────────┴──────────────────┘
                      ↓
                   :shared
         ┌────────────┼────────────┐
@@ -105,9 +106,9 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 | iOS | SwiftUI 宿主、Kotlin/Native、AVFoundation、ONNX Runtime Swift |
 | Windows/macOS | Compose Desktop、系统文件选择器、ONNX Runtime Java、Room 3、MSI/DMG |
 | HarmonyOS（实验） | CPF-KMP-CMP 社区版 Kotlin/Native 与 Compose、ArkTS 宿主、系统相机与文件/图片选择器、PDF Kit、通用密钥库 HUKS、ONNX Runtime（`@ohos/onnxruntime`）、Ktor Curl、Room 3 |
-| 数据访问 | Ktor、OkHttp、Darwin、官方 JSON/PDF 数据适配 |
+| 数据访问 | Ktor、OkHttp、Darwin、Curl（鸿蒙）、官方 JSON/PDF 数据适配 |
 | 本地存储 | Room 3、SQLite Bundled、规范化 JSON 逻辑包 |
-| 质量保障 | Kotlin Test、Android Instrumentation、iOS Simulator、桌面成品 OCR 验收、Spotless、GitHub Actions |
+| 质量保障 | Kotlin Test、Android Instrumentation、iOS Simulator、桌面成品 OCR 验收、鸿蒙真机 OCR 验收、Spotless、GitHub Actions |
 
 ## 验证状态
 
@@ -119,9 +120,10 @@ V1.4 已按 ADR-025 立项。首发在本机保存的规范化开奖数据（ADR
 - 验收时官网最新期为大乐透 `26096`、双色球 `2026098`；500 期大乐透样本为 `23049..26096`，没有使用静态演示期号。
 - V1 至 V1.2 的最大字号、`200` 注边界、双色球逐期独立、V1.1 记录往返、横竖屏与固定虚拟机回归结论继续保留。
 - `1.2.0 (4)` 至 `1.3.0 (5)` 的双端 Release 覆盖升级验证通过，真实 Room 记录与匿名数据完整保留，升级遗留临时票图已清扫。
+- HarmonyOS 实验版在 HUAWEI Mate 80（API 26）真机上完成验收：64 张票样的质量检查拒绝数、可确认字段（155）与投注行（72）和 Android 真机一致，数字字符为 2,385 对 2,387，13 张真实票全部可直接确认、注数逐张正确；系统相机与图库、大乐透公告核对、AI 密钥加密保存、更新检查、导出后重装再导入均通过（ADR-042、ADR-043）。`v1.3.12` 发布页的未签名 HAP 从已推送提交构建，核心库与真机验收包逐字节相同（ADR-044）。
 - Windows 11 x64 已构建桌面补丁包 `WinLottery-1.3.1.msi`，Windows ICO 与 macOS ICNS 均由 Android/iOS 的 1024 px 品牌 AppIcon 生成；最终 `.exe` 的 ONNX Runtime `1.29.0` CPU 探针与合成票面 PP-OCRv5 验收通过。MSI 元数据检查覆盖 x64、固定至 LocalAppData 的当前用户安装、禁止自选盘符、开始菜单、固定升级标识和关键 OCR 载荷。
 
-上述结果不代表生产 IPA、应用商店上架、所有真机型号、运营商网络或公开分发合规已经完成。Windows MSI 仍未完成干净系统安装、升级、降级阻断与卸载，真实票连续导入、代码签名或 SmartScreen 验收。
+上述结果不代表生产 IPA、已签名的鸿蒙安装包、应用商店上架、所有真机型号、运营商网络或公开分发合规已经完成。Windows MSI 仍未完成干净系统安装、升级、降级阻断与卸载，真实票连续导入、代码签名或 SmartScreen 验收。
 
 ## 本地构建
 

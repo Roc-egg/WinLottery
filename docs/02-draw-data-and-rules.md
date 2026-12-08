@@ -172,7 +172,7 @@ message 包含“没有查到数据”：映射为开奖数据尚不可用
 - `prizeSpecialInfo` 非空不一定代表额外奖项。当前只接受同时包含“一等奖”“奖金总额超出1亿元”“一等奖封顶规定”“调整后金额详见”的已核实封顶说明，单注奖金仍以奖级表为准；其他非空说明在完成规则建模前照常比对号码，但金额停留在 `FINAL_NUMBERS`（奖金待官方确认）。
 - `prizegrades.type=7` 在已确认存在福运奖的 `2026014` 期仍可能为空，不能用它替代 `fyjCount/fyjMoney`。
 - `issueCount`、期号区间和日期区间视为互斥筛选条件。
-- 接口没有跨域响应头，但原生 Android、iOS 和 JVM Desktop 不受浏览器 CORS 限制。
+- 接口没有跨域响应头，但原生 Android、iOS、HarmonyOS 和 JVM Desktop 不受浏览器 CORS 限制。
 - 响应声明 `no-cache, no-store`，且 `robots.txt` 限制查询 URL；未获许可前应低频使用并避免将可访问性误解为授权。
 - 2026-08-13 实测仅覆盖 `2013001` 至今；2013 年以前需要其他正式档案源。
 
